@@ -61,7 +61,11 @@ namespace GillaUnleashed
                 var btn = PressButton.Make(root, at, new Vector3(.8f, .22f, .1f), c, "", .06f, () =>
                 {
                     if (b == null) { Progress.Wear(""); Hud.Flash("Default gorilla look"); return; }
-                    if (!Progress.HasBundle(b.Id)) { Hud.Toast($"Claim the {b.Name} free in Free Bundles first"); return; }
+                    if (!Progress.HasBundle(b.Id))
+                    {
+                        Hud.Toast(b.Exclusive ? $"{b.Name}: beat Error 404 to earn it" : $"Claim the {b.Name} free in Free Bundles first");
+                        return;
+                    }
                     Progress.Wear(b.Id);
                     Quests.Report("bundle", 1);
                     Hud.Flash($"Wearing {b.Name}");
@@ -71,7 +75,7 @@ namespace GillaUnleashed
                 {
                     if (b == null) { label.text = Progress.Wearing == "" ? "DEFAULT  (ON)" : "DEFAULT"; return; }
                     string name = b.Name.Replace(" Bundle", "").ToUpper();
-                    label.text = !Progress.HasBundle(b.Id) ? $"{name}  (CLAIM FIRST)" : Progress.Wearing == b.Id ? $"{name}  (ON)" : $"WEAR {name}";
+                    label.text = !Progress.HasBundle(b.Id) ? (b.Exclusive ? $"{name}  (BEAT 404)" : $"{name}  (CLAIM FIRST)") : Progress.Wearing == b.Id ? $"{name}  (ON)" : $"WEAR {name}";
                 };
                 refresh();
                 Progress.Changed += refresh;

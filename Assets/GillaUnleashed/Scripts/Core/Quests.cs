@@ -31,6 +31,9 @@ namespace GillaUnleashed
             new QuestDef("bundle",   "Claim or wear {0} bundle", 1, 100),
             new QuestDef("tp",       "Use the TP Gun {0} times", 5, 200, 5),
             new QuestDef("fly",      "Fly for {0} seconds", 30, 200, 5),
+            new QuestDef("boss",     "Defeat Error 404 {0} time", 1, 600, 20),
+            new QuestDef("tool",     "Use Tool Menu tools {0} times", 10, 250, 14),
+            new QuestDef("core",     "Slap {0} Error 404 cores", 5, 300, 20),
         };
 
         static string Today => DateTime.Now.ToString("yyyyMMdd");

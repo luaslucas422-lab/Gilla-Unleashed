@@ -5,7 +5,78 @@ Every model, map and monster is original low-poly art made for this game. Nothin
 
 The mod menus are part of the game itself. They only work inside Gilla Unleashed and are not cheats for any other game.
 
-## Stage 3 (new)
+## Stage 6 (new)
+
+Stages 4 (real purchases) and 5 (multiplayer) are skipped for now. Their mods show **(COMING LATER)** in the menu.
+
+### Error 404 (boss, level 20)
+- Pick **Error 404** on the Monster Area panel and press **SUMMON**.
+- It's a huge flickering glitch blob that slowly hunts you, glitch-teleports near you, and spawns Lag Spike minions.
+- **To beat it,** slap its 5 glowing cores with a fast hand. Each core you break stuns it for a moment. If it catches you, you go back to the lobby.
+- **Rewards:**
+  - +1500 XP
+  - The **Boss Menu**
+  - The exclusive **404 Halo** cosmetic (wear it at the mirror)
+  - The **404 SLAYER** title (shown on the level board and above your head in the mirror)
+
+### Boss Menu (gets better every time you beat 404)
+
+| Kills | Mod | What it does |
+|---|---|---|
+| 1 | **Strong Punch** | Make a fist (grip + trigger) and swing. Monsters go flying, crates get smashed around. |
+| 2 | **Ground Punch** | Punch down into the floor. Leaves a crater, both controllers rumble, and everything within 5 m is blasted upward. |
+| 5 | **Glitch Punch** | Punched monsters get glitched to the far side of the area. |
+
+- Punch power grows with every kill and maxes out at 10 kills.
+- You can turn punching off in **X menu > SETTINGS**.
+- Punches also hit physics props. They'll hit other players once multiplayer is added.
+
+### New glitch monsters
+- **Lag Spike:** jumps at you in short teleports.
+- **Pixel Swarm:** a cube cloud that splits into 3 pieces to surround you.
+- **Missing Texture:** a pink-and-black checkered brute that charges.
+- **Null Gorilla:** invisible except for its eyes. Monster ESP reveals it.
+
+### New menus
+
+| Menu | Level | Mods |
+|---|---|---|
+| Tool Menu | 14 | Freeze Ray, Stun Flashlight, Banana Trap, Shrink Gun |
+| Tamer Menu | 22 | Tame Monster (pet), Ride Monster, Monster Swap, Mini Monsters |
+
+**Tool controls (right hand):** **A** uses the current tool, **B** switches tools.
+
+| Tool | What it does |
+|---|---|
+| Freeze Ray | Freezes the monster you point at for 5 s |
+| Stun Flashlight | Hold A to stun every monster in the beam |
+| Banana Trap | Drops a banana; monsters that step on it slip (up to 3 bananas at once) |
+| Shrink Gun | Shrinks a monster for 15 s; shrunk monsters can't catch you |
+| Tame Monster | Makes the monster your pet; it follows you and is harmless |
+| Ride Monster | Hop on (within 6 m); left trigger moves it, A gets off |
+| Monster Swap | Swap places with the monster you point at |
+| Mini Monsters | Every monster spawns at half size (always on) |
+
+Error 404 is immune to tools. You can only beat it by slapping its cores.
+
+### New mods in existing menus
+- **Blue Menu:** **Dash** (press Y to burst forward) and **Bounce** (land hard and spring back up).
+- **Icarus Menu:** **Big Head** (giant gorilla head, see it in the mirror) and **Disco Fur** (your fur flashes party colours).
+
+### Also new
+- The mod menu now pages through long menus and has a **SETTINGS** page (punch on/off, show title).
+- Monster Area crates are physics props you can push and punch.
+- New daily quests: Defeat Error 404, Slap 404 cores, Use Tool Menu tools.
+
+### Desktop test keys
+| Key | Action |
+|---|---|
+| G | Use tool |
+| H | Switch tool |
+| R | Punch (look at the floor for Ground Punch) |
+| C | Dash |
+
+## Stage 3
 
 All four high-level free menus now work. None of them need extra buttons.
 
@@ -119,6 +190,8 @@ Assets/GillaUnleashed/Scripts
   Player/Hud.cs          messages in front of your face
   Mods/ModMenu.cs        the X menu
   Mods/ModRunner.cs      applies the active mods
+  Mods/Tools.cs          Tool + Tamer tools, bananas, Boss Menu punches
+  Monsters/BossAI.cs     Error 404
   Mods/Effects.cs        slime trail, star sparkles, abyss portals
   Shaders/XRay.shader    see-through-walls shader for Monster ESP
   Monsters/*             monster models, AI and the Monster Area
@@ -127,6 +200,8 @@ Assets/GillaUnleashed/Scripts
 ```
 
 ## Roadmap
+
+- **Stage 6 Part 2, the Ultimate Update:** planning now.
 
 - ~~**Stage 2:** Icarus Menu, mirror and wearable cosmetics, daily quests.~~ Done.
 - ~~**Stage 3:** Static, Nova, Venom, Abyss menus; smarter monsters.~~ Done.

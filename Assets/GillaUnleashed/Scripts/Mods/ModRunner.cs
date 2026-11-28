@@ -22,7 +22,9 @@ namespace GillaUnleashed
         bool aiming, aimValid, nightOn;
         Vector3 aimPoint;
 
-        float starTimer, slimeTimer;
+        float starTimer, slimeTimer, dashReadyAt, discoTimer;
+        bool lastY;
+        Color disco;
         AbyssPortal portalHere, portalLobby;
         Rigidbody rb;
 
@@ -74,9 +76,24 @@ namespace GillaUnleashed
             mv.MaxSpeed = speed ? 9.5f : 6.5f;
             mv.ArmScale = Progress.Active("longarms") ? 1.4f : 1f;
 
+            // A fist (grip + trigger) is for punching, so it doesn't also fire Platforms / Fly / TP Gun.
+            bool fistL = ModTools.I != null && ModTools.I.FistL;
+            bool fistR = ModTools.I != null && ModTools.I.FistR;
+
             bool plats = Progress.Active("platforms");
-            bool lg = plats && (VRInput.LeftGrip || (rig.Desktop && Input.GetKey(KeyCode.Q)));
-            bool rg = plats && (VRInput.RightGrip || (rig.Desktop && Input.GetKey(KeyCode.E)));
+            bool lg = plats && !fistL && (VRInput.LeftGrip || (rig.Desktop && Input.GetKey(KeyCode.Q)));
+            bool rg = plats && !fistR && (VRInput.RightGrip || (rig.Desktop && Input.GetKey(KeyCode.E)));
+
+            // Dash: press Y (desktop: C) to burst forward.
+            bool y = rig.Desktop ? Input.GetKey(KeyCode.C) : VRInput.Y;
+            if (y && !lastY && Progress.Active("dash") && Time.time > dashReadyAt)
+            {
+                dashReadyAt = Time.time + 1.2f;
+                Vector3 f = Vector3.ProjectOnPlane(rig.Head.forward, Vector3.up).normalized;
+                rb.velocity = f * 9f + Vector3.up * 2f;
+                Hud.Flash("DASH!");
+            }
+            lastY = y;
             Platform(lg, ref leftGripWas, ref leftPlat, rig.LeftHand);
             Platform(rg, ref rightGripWas, ref rightPlat, rig.RightHand);
 
@@ -90,7 +107,7 @@ namespace GillaUnleashed
             mv.GravityScale = zeroG ? 0f : Progress.Active("lowgrav") ? 0.3f : 1f;
 
             // Fly: hold left trigger to fly the way your left hand points.
-            bool flying = Progress.Active("fly") &&
+            bool flying = Progress.Active("fly") && !fistL &&
                           (rig.Desktop ? Input.GetKey(KeyCode.F) : VRInput.LeftTrigger);
             if (flying)
             {
@@ -115,7 +132,7 @@ namespace GillaUnleashed
             trailL.emitting = wings;
             trailR.emitting = wings;
 
-            // Rainbow Monke
+            // Rainbow Monke (wins over Disco Fur), Disco Fur, Big Head
             if (Avatar.I != null)
             {
                 if (Progress.Active("rainbow"))
@@ -124,11 +141,21 @@ namespace GillaUnleashed
                     Avatar.I.SetFurColor(c);
                     if (wings) { trailL.sharedMaterial = LP.Mat(c, true); trailR.sharedMaterial = trailL.sharedMaterial; }
                 }
+                else if (Progress.Active("disco"))
+                {
+                    if ((discoTimer -= dt) <= 0)
+                    {
+                        discoTimer = .25f;
+                        disco = Color.HSVToRGB(Random.value, 1f, 1f);
+                    }
+                    Avatar.I.SetFurColor(disco);
+                }
                 else Avatar.I.SetFurColor(Avatar.I.BaseFur);
+                Avatar.I.BigHead = Progress.Active("bighead");
             }
 
             // TP Gun
-            TpGun(rig);
+            TpGun(rig, fistR);
 
             // ---- Nova: Star Trail ----
             bool moving = mv.Velocity.magnitude > .8f;
@@ -172,9 +199,9 @@ namespace GillaUnleashed
             }
         }
 
-        void TpGun(PlayerRig rig)
+        void TpGun(PlayerRig rig, bool fist)
         {
-            bool on = Progress.Active("tpgun");
+            bool on = Progress.Active("tpgun") && !fist;
             bool hold = on && (rig.Desktop ? Input.GetKey(KeyCode.T) : VRInput.RightTrigger);
 
             if (hold)

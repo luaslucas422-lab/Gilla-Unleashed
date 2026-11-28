@@ -13,6 +13,8 @@ namespace GillaUnleashed
         public static Avatar I;
 
         Transform head, torso, armL, armR, cosmetic;
+        TextMesh title;
+        public bool BigHead;
         Material fur;
         string shown = "?";
 
@@ -41,6 +43,9 @@ namespace GillaUnleashed
             torso.SetParent(transform, false);
             Part(LP.Box(torso, new Vector3(0, -.2f, 0), new Vector3(.42f, .45f, .3f), WorldBuilder.Fur, false));
             Part(LP.Box(torso, new Vector3(0, -.22f, .151f), new Vector3(.26f, .3f, .02f), face, false)); // chest
+
+            title = LP.Text(transform, "", Vector3.zero, Quaternion.identity, .09f, new Color(1f, .3f, .7f));
+            title.gameObject.layer = Layer;
 
             armL = Arm("Arm L");
             armR = Arm("Arm R");
@@ -84,6 +89,7 @@ namespace GillaUnleashed
             var b = Progress.WornBundle;
             string id = b != null ? b.Id : "";
             fur.color = BaseFur;
+            title.text = Progress.Setting("title") ? Progress.Title : "";
             if (id == shown) return;
             shown = id;
             if (cosmetic != null) Destroy(cosmetic.gameObject);
@@ -100,6 +106,13 @@ namespace GillaUnleashed
             Transform h = rig.Head;
             head.position = h.position;
             head.rotation = h.rotation;
+            float hs = Mathf.MoveTowards(head.localScale.x, BigHead ? 2.2f : 1f, Time.deltaTime * 3f);
+            head.localScale = Vector3.one * hs;
+
+            // Title floats above your head, facing the way you face (so it reads right in the mirror).
+            title.transform.position = h.position + Vector3.up * (.35f * hs + .1f);
+            Vector3 tf = Vector3.ProjectOnPlane(h.forward, Vector3.up);
+            if (tf.sqrMagnitude > .001f) title.transform.rotation = Quaternion.LookRotation(-tf.normalized);
 
             Vector3 flat = Vector3.ProjectOnPlane(h.forward, Vector3.up);
             if (flat.sqrMagnitude < .001f) flat = Vector3.forward;

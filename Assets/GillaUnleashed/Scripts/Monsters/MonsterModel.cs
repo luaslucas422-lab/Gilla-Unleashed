@@ -10,6 +10,7 @@ namespace GillaUnleashed
         {
             public Transform Root, LegL, LegR, ArmL, ArmR;
             public List<GameObject> Eyes = new List<GameObject>();
+            public Transform Spinner; // Pixel Swarm cube cloud
         }
 
         public static Parts Build(MonsterDef d, Transform parent)
@@ -37,6 +38,34 @@ namespace GillaUnleashed
                         LP.Box(r, new Vector3(i * W * .13f, H * .66f, -W * .5f), new Vector3(.06f, .1f, .04f), new Color(.95f, .92f, .85f), false);
                     Eyes(p, r, d, new Vector3(0, H * .55f, -W * .52f), .1f, .25f);
                     foreach (var e in p.Eyes) e.SetActive(false); // hidden until it wakes up
+                    break;
+
+                case "swarm": // Pixel Swarm: a cloud of glitch cubes
+                    p.Spinner = new GameObject("Swarm").transform;
+                    p.Spinner.SetParent(r, false);
+                    p.Spinner.localPosition = new Vector3(0, H * .6f, 0);
+                    for (int i = 0; i < 26; i++)
+                    {
+                        Vector3 at = Random.insideUnitSphere * W * .5f;
+                        Color c = i % 3 == 0 ? new Color(1, .2f, .8f) : d.Body;
+                        LP.Box(p.Spinner, at, Vector3.one * Random.Range(.1f, .22f), c, false, true)
+                            .transform.localRotation = Random.rotation;
+                    }
+                    Eyes(p, p.Spinner, d, new Vector3(0, .05f, -W * .3f), .08f, .1f);
+                    break;
+
+                case "missing": // Missing Texture: pink/black checker brute
+                    p.LegL = Limb(r, new Vector3(-W * .25f, 0, 0), new Vector3(.3f, H * .35f, .3f), Color.black);
+                    p.LegR = Limb(r, new Vector3(W * .25f, 0, 0), new Vector3(.3f, H * .35f, .3f), d.Body);
+                    float cs = W / 4f, baseY = H * .35f;
+                    for (int x = 0; x < 4; x++)
+                        for (int y = 0; y < 4; y++)
+                            LP.Box(r, new Vector3((x - 1.5f) * cs, baseY + (y + .5f) * cs * .9f, 0), new Vector3(cs, cs * .9f, W * .55f),
+                                (x + y) % 2 == 0 ? d.Body : Color.black, false);
+                    p.ArmL = Limb(r, new Vector3(-W * .62f, H * .8f, 0), new Vector3(.3f, H * .5f, .3f), d.Body);
+                    p.ArmR = Limb(r, new Vector3(W * .62f, H * .8f, 0), new Vector3(.3f, H * .5f, .3f), Color.black);
+                    LP.Box(r, new Vector3(0, H * .93f, 0), new Vector3(.5f, .4f, .5f), d.Body, false);
+                    Eyes(p, r, d, new Vector3(0, H * .95f, -.26f), .1f, .12f);
                     break;
 
                 case "mascot":

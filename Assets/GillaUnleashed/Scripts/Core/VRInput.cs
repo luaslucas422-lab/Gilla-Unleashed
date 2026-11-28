@@ -35,6 +35,9 @@ namespace GillaUnleashed
         public static bool X => Button(XRNode.LeftHand, CommonUsages.primaryButton);
         public static bool LeftGrip => Button(XRNode.LeftHand, CommonUsages.gripButton);
         public static bool RightGrip => Button(XRNode.RightHand, CommonUsages.gripButton);
+        public static bool A => Button(XRNode.RightHand, CommonUsages.primaryButton);
+        public static bool B => Button(XRNode.RightHand, CommonUsages.secondaryButton);
+        public static bool Y => Button(XRNode.LeftHand, CommonUsages.secondaryButton);
         public static bool LeftTrigger => Button(XRNode.LeftHand, CommonUsages.triggerButton);
         public static bool RightTrigger => Button(XRNode.RightHand, CommonUsages.triggerButton);
 

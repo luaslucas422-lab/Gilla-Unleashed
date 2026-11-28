@@ -34,7 +34,40 @@ namespace GillaUnleashed
         }
 
         public static bool Owns(MenuDef m) =>
-            m.How == UnlockType.Level ? Level >= m.Level : PlayerPrefs.GetInt("gu_paid_" + m.Id, 0) == 1;
+            m.How == UnlockType.Level ? Level >= m.Level :
+            m.How == UnlockType.Boss ? BossKills >= 1 :
+            PlayerPrefs.GetInt("gu_paid_" + m.Id, 0) == 1;
+
+        // ---- Error 404 ----
+        public static int BossKills => PlayerPrefs.GetInt("gu_boss_kills", 0);
+        public static string Title => BossKills >= 1 ? "404 SLAYER" : "";
+
+        public static void RecordBossKill()
+        {
+            int k = BossKills + 1;
+            PlayerPrefs.SetInt("gu_boss_kills", k);
+            PlayerPrefs.SetInt("gu_bundle_glitch", 1);
+            PlayerPrefs.Save();
+            if (k == 1)
+            {
+                Hud.Toast("BOSS MENU UNLOCKED — Strong Punch");
+                Hud.Toast("New cosmetic: 404 Halo (wear it at the mirror)");
+                Hud.Toast("New title: 404 SLAYER");
+            }
+            foreach (var m in Catalog.Menu("boss").Mods)
+                if (m.Kills == k && k > 1) Hud.Toast($"BOSS MENU UPGRADE: {m.Name.ToUpper()}");
+            Changed?.Invoke();
+        }
+
+        // ---- Settings ----
+        public static bool Setting(string id, bool def = true) => PlayerPrefs.GetInt("gu_set_" + id, def ? 1 : 0) == 1;
+
+        public static void SetSetting(string id, bool on)
+        {
+            PlayerPrefs.SetInt("gu_set_" + id, on ? 1 : 0);
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+        }
 
         public static void GrantPaid(string menuId)
         {
@@ -82,7 +115,7 @@ namespace GillaUnleashed
             if (!ModOn(modId)) return false;
             foreach (var m in Catalog.Menus)
                 foreach (var d in m.Mods)
-                    if (d.Id == modId) return d.Ready && Owns(m);
+                    if (d.Id == modId) return d.Ready && Owns(m) && BossKills >= d.Kills;
             return false;
         }
     }

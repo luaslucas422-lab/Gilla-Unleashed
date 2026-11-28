@@ -20,6 +20,10 @@ namespace GillaUnleashed
         Transform leftTracked, rightTracked;
         Rigidbody rb;
         public Rigidbody Rb => rb;
+
+        /// <summary>How fast each hand is moving (m/s) — used for slapping boss cores and punching.</summary>
+        public Vector3 LeftVel, RightVel;
+        Vector3 lastL, lastR;
         CapsuleCollider body;
         float yaw, pitch;
 
@@ -114,6 +118,12 @@ namespace GillaUnleashed
             else Move.Step(leftTracked.position, rightTracked.position, Time.deltaTime);
 
             if (transform.position.y < -20f) Teleport(Spawn); // fell out of the world
+
+            float dt = Mathf.Max(Time.deltaTime, .0001f);
+            LeftVel = Vector3.Lerp(LeftVel, (LeftHand.position - lastL) / dt, .5f);
+            RightVel = Vector3.Lerp(RightVel, (RightHand.position - lastR) / dt, .5f);
+            lastL = LeftHand.position;
+            lastR = RightHand.position;
         }
 
         void ReadPoses()
@@ -157,6 +167,23 @@ namespace GillaUnleashed
             if (grounded && Input.GetKeyDown(KeyCode.Space)) rb.velocity += Vector3.up * 5.5f;
         }
 
-        public void Teleport(Vector3 pos) => Move.Teleport(pos);
+        public void Teleport(Vector3 pos)
+        {
+            Vector3 d = pos - transform.position;
+            Move.Teleport(pos);
+            lastL += d; lastR += d; // don't count a teleport as a super-fast hand
+        }
+
+        // Blue Menu: Bounce — land hard and spring back up.
+        void OnCollisionEnter(Collision c)
+        {
+            if (!Progress.Active("bounce")) return;
+            if (c.relativeVelocity.y > 3f)
+            {
+                rb.velocity = new Vector3(rb.velocity.x, c.relativeVelocity.y * .8f, rb.velocity.z);
+                VRInput.Buzz(true, .3f, .05f);
+                VRInput.Buzz(false, .3f, .05f);
+            }
+        }
     }
 }

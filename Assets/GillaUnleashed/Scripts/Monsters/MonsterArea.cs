@@ -10,6 +10,11 @@ namespace GillaUnleashed
     public class MonsterArea : MonoBehaviour
     {
         const int MaxMonsters = 6, MaxLoot = 8, LootXP = 25;
+        public static MonsterArea I;
+        public System.Collections.Generic.IReadOnlyList<MonsterAI> Live => live;
+        public BossAI Boss { get; private set; }
+        /// <summary>Monsters can't catch you until this time (e.g. right after a swap).</summary>
+        public float SafeUntil;
 
         Vector3 center;
         Vector2 size;
@@ -28,6 +33,7 @@ namespace GillaUnleashed
 
         public void Init(Vector3 center, Vector2 size, Vector3 panelPos)
         {
+            I = this;
             this.center = center;
             this.size = size;
             BuildPanel(panelPos);
@@ -75,32 +81,114 @@ namespace GillaUnleashed
             var d = Catalog.Monsters[selected];
             nameText.text = d.Name.ToUpper();
             nameText.color = d.Eye;
-            infoText.text = $"{d.Blurb}   ·   danger {d.Tier}/8   ·   {d.Tier * 2} XP/sec";
+            string lockTxt = Progress.Level < d.LevelReq ? $"   ·   LOCKED until LV {d.LevelReq}" : "";
+            infoText.text = $"{d.Blurb}   ·   danger {d.Tier}/9   ·   {d.Tier * 2} XP/sec{lockTxt}";
         }
 
         void Summon()
         {
             var d = Catalog.Monsters[selected];
+            if (Progress.Level < d.LevelReq) { Hud.Toast($"{d.Name} unlocks at level {d.LevelReq}"); return; }
+
+            if (d.Kind == "boss")
+            {
+                if (Boss != null) { Hud.Toast("Error 404 is already here!"); return; }
+                var bgo = new GameObject("Error 404");
+                bgo.transform.SetParent(transform, false);
+                bgo.transform.position = Clamp(center + new Vector3(0, 0, -size.y * .3f));
+                Boss = bgo.AddComponent<BossAI>();
+                Boss.Init(d, this);
+                Quests.Report("summon", 1);
+                Hud.Toast("ERROR 404 HAS LOADED. SLAP ITS GLOWING CORES!");
+                return;
+            }
+
             int count = d.Kind == "twins" ? 2 : 1;
             if (live.Count + count > MaxMonsters) { Hud.Toast("Too many monsters! Press CLEAR first."); return; }
             for (int i = 0; i < count; i++)
-            {
-                var go = new GameObject(d.Name);
-                go.transform.SetParent(transform, false);
-                // spawn at the far end of the area, away from the gate
-                go.transform.position = Clamp(center + new Vector3(Random.Range(-4f, 4f) + i * 1.5f, 0, -size.y * .4f));
-                var ai = go.AddComponent<MonsterAI>();
-                ai.Init(d, this);
-                live.Add(ai);
-            }
+                Spawn(d, Clamp(center + new Vector3(Random.Range(-4f, 4f) + i * 1.5f, 0, -size.y * .4f))); // far end, away from the gate
             Quests.Report("summon", count);
             Hud.Toast($"{d.Name.ToUpper()} IS HUNTING...");
+        }
+
+        public MonsterAI Spawn(MonsterDef d, Vector3 at)
+        {
+            var go = new GameObject(d.Name);
+            go.transform.SetParent(transform, false);
+            go.transform.position = at;
+            var ai = go.AddComponent<MonsterAI>();
+            ai.Init(d, this);
+            if (Progress.Active("mini")) ai.BaseScale = .5f; // Tamer: Mini Monsters
+            live.Add(ai);
+            return ai;
+        }
+
+        /// <summary>Pixel Swarm splits into 3 pieces that come at you from different sides.</summary>
+        public void SplitSwarm(MonsterAI swarm)
+        {
+            swarm.IsSplit = true;
+            swarm.BaseScale *= .65f;
+            swarm.SetFlank(Vector3.zero);
+            for (int i = 0; i < 2; i++)
+            {
+                if (live.Count >= MaxMonsters + 3) break;
+                var piece = Spawn(swarm.Def, Clamp(swarm.transform.position + new Vector3(i == 0 ? -1.5f : 1.5f, 0, 0)));
+                piece.IsSplit = true;
+                piece.BaseScale = swarm.BaseScale;
+                float ang = i == 0 ? -100f : 100f;
+                piece.SetFlank(Quaternion.Euler(0, ang, 0) * Vector3.forward * 2.5f);
+            }
+            Hud.Flash("THE SWARM SPLIT UP!");
+        }
+
+        /// <summary>Find the monster your hand is pointing at (monsters have no colliders, so this checks distance to the ray).</summary>
+        public MonsterAI Pick(Vector3 origin, Vector3 dir, float maxDist)
+        {
+            MonsterAI best = null;
+            float bestT = maxDist;
+            foreach (var m in live)
+            {
+                if (m == null) continue;
+                Vector3 c = m.transform.position + Vector3.up * m.Def.Height * m.Scale * .5f;
+                float t = Vector3.Dot(c - origin, dir);
+                if (t < 0 || t > bestT) continue;
+                float off = (origin + dir * t - c).magnitude;
+                if (off < m.Radius + .5f) { best = m; bestT = t; }
+            }
+            return best;
+        }
+
+        public void Remove(MonsterAI m)
+        {
+            live.Remove(m);
+            if (m) Destroy(m.gameObject);
         }
 
         public void Clear()
         {
             foreach (var m in live) if (m) Destroy(m.gameObject);
             live.Clear();
+            if (Boss != null) Destroy(Boss.gameObject);
+            Boss = null;
+        }
+
+        public void BossDefeated()
+        {
+            Boss = null;
+            Progress.AddXP(1500);
+            Progress.RecordBossKill();
+            Hud.Toast($"ERROR 404 DELETED!  +1500 XP   (kills: {Progress.BossKills})");
+            Quests.Report("boss", 1);
+        }
+
+        public void CaughtByBoss()
+        {
+            Hud.Toast("ERROR 404 CORRUPTED YOU — back to lobby");
+            VRInput.Buzz(true, 1f, 0.5f);
+            VRInput.Buzz(false, 1f, 0.5f);
+            Clear();
+            wasInside = false;
+            PlayerRig.I.Teleport(PlayerRig.I.Spawn);
         }
 
         public void Caught(MonsterAI by)
@@ -150,7 +238,8 @@ namespace GillaUnleashed
             // Survival XP while monsters are hunting you inside the area.
             live.RemoveAll(m => m == null);
             bool inside = Contains(rig.Head.position);
-            if (wasInside && !inside && live.Count > 0)
+            bool anyHunting = live.Count > 0 || Boss != null;
+            if (wasInside && !inside && anyHunting)
             {
                 Hud.Toast("ESCAPED THE MONSTER AREA!");
                 Quests.Report("escape", 1);
@@ -176,11 +265,12 @@ namespace GillaUnleashed
 
             // Hiding with Ghost Mode or Freeze Monsters doesn't earn survival XP — that'd be too easy.
             bool easyMode = Progress.Active("ghost") || Progress.Active("freeze");
-            if (live.Count > 0 && inside && !easyMode)
+            if (anyHunting && inside && !easyMode)
             {
                 Quests.Report("survive", dt);
                 int tier = 0;
-                foreach (var m in live) tier = Mathf.Max(tier, m.Def.Tier);
+                foreach (var m in live) if (!m.Tamed) tier = Mathf.Max(tier, m.Def.Tier);
+                if (Boss != null) tier = Mathf.Max(tier, Boss.Def.Tier);
                 xpBank += dt * tier * 2f;
                 if (xpBank >= 1f)
                 {

@@ -96,7 +96,8 @@ namespace GillaUnleashed
             var info = LP.Text(board, "", new Vector3(0, -.25f, -.01f), Quaternion.identity, .1f, new Color(.85f, .8f, .75f));
             System.Action refresh = () =>
             {
-                lvl.text = $"GILLA UNLEASHED   ·   LEVEL {Progress.Level}";
+                string t = Progress.Title != "" && Progress.Setting("title") ? $"   ·   {Progress.Title}" : "";
+                lvl.text = $"GILLA UNLEASHED   ·   LEVEL {Progress.Level}{t}";
                 info.text = $"XP {Progress.XP} / {Progress.Need(Progress.Level)}     ·     press X for mods";
             };
             refresh();
@@ -189,7 +190,10 @@ namespace GillaUnleashed
             for (int i = 0; i < 8; i++)
             {
                 float s = Random.Range(.8f, 1.4f);
-                LP.Box(t, c + new Vector3(Random.Range(-14f, 14f), s / 2, Random.Range(-11f, 11f)), Vector3.one * s, Wood);
+                // Crates are physics props: push them, punch them, blast them with Ground Punch.
+                var crate = LP.Box(t, c + new Vector3(Random.Range(-14f, 14f), s / 2, Random.Range(-11f, 11f)), Vector3.one * s, Wood);
+                crate.name = "Crate";
+                crate.AddComponent<Rigidbody>().mass = 12f * s;
             }
             // broken shed
             Vector3 shed = c + new Vector3(10, 0, -8);
@@ -217,7 +221,7 @@ namespace GillaUnleashed
             LP.Box(t, new Vector3(30, .02f, 0), new Vector3(10, .04f, 26), new Color(.12f, .1f, .09f), false);
             LP.Sign(t, "FREE BUNDLES — EVERYTHING HERE IS FREE", new Vector3(34.5f, 3.6f, 0), Vector3.right, .38f, new Color(.08f, .16f, .08f), new Color(.6f, 1f, .5f), 13f);
 
-            var bs = Catalog.Bundles;
+            var bs = System.Array.FindAll(Catalog.Bundles, x => !x.Exclusive);
             for (int i = 0; i < bs.Length; i++)
             {
                 var b = bs[i];
@@ -275,6 +279,16 @@ namespace GillaUnleashed
                     LP.Ball(h, new Vector3(-.09f, -.25f, .3f), .09f, Color.black, false);
                     LP.Ball(h, new Vector3(.09f, -.25f, .3f), .09f, Color.black, false);
                     break;
+                case "glitch": // 404 Halo: a ring of flickering glitch cubes
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float a = i / 10f * Mathf.PI * 2f;
+                        var cube = LP.Box(h, new Vector3(Mathf.Cos(a) * .32f, .25f + (i % 2) * .04f, Mathf.Sin(a) * .32f), Vector3.one * .09f,
+                            i % 3 == 0 ? new Color(.1f, 1f, 1f) : b.Col, false, true);
+                        cube.transform.localRotation = Quaternion.Euler(45, i * 36, 45);
+                    }
+                    h.gameObject.AddComponent<Spin>();
+                    break;
                 case "lantern": // head lantern
                     LP.Box(h, new Vector3(0, .1f, 0), new Vector3(.18f, .24f, .18f), Bark, false);
                     LP.Ball(h, new Vector3(0, .1f, 0), .13f, b.Col, false, true);
@@ -293,9 +307,9 @@ namespace GillaUnleashed
                 LP.Box(t, new Vector3(-34, 2, -12.5f + i * 5), new Vector3(.6f, 4, .6f), Stone);
 
             var free = new List<MenuDef>();
-            foreach (var m in Catalog.Menus) if (m.How == UnlockType.Level) free.Add(m);
+            foreach (var m in Catalog.Menus) if (m.How != UnlockType.Paid) free.Add(m); // level menus + Boss Menu
             for (int i = 0; i < free.Count; i++)
-                MenuPedestal(t, free[i], new Vector3(-31, 0, (i - (free.Count - 1) / 2f) * 4.5f), Vector3.left, Stone);
+                MenuPedestal(t, free[i], new Vector3(-31, 0, (i - (free.Count - 1) / 2f) * 3.2f), Vector3.left, Stone);
         }
 
         // ---------------- Paid Vault (south) ----------------
@@ -328,6 +342,7 @@ namespace GillaUnleashed
             PressButton btn = PressButton.Make(p, new Vector3(0, 1.08f, -.4f), new Vector3(.95f, .22f, .12f), new Color(.2f, .2f, .25f), "", .065f, () =>
             {
                 if (m.How == UnlockType.Paid) Store.Buy(m);
+                else if (m.How == UnlockType.Boss && !Progress.Owns(m)) Hud.Toast("Summon Error 404 in the Monster Area (level 20+) and beat it");
                 else if (Progress.Owns(m)) Hud.Toast($"{m.Name} is unlocked — press X to use it");
                 else Hud.Toast($"{m.Name}: reach level {m.Level} (you are {Progress.Level})");
             });
@@ -341,6 +356,8 @@ namespace GillaUnleashed
                 status.text = mods;
                 if (m.How == UnlockType.Level)
                     label.text = owned ? "UNLOCKED" : $"LOCKED · LV {m.Level}";
+                else if (m.How == UnlockType.Boss)
+                    label.text = owned ? $"UNLOCKED · {Progress.BossKills} KILLS" : "BEAT ERROR 404";
                 else
                     label.text = owned ? "OWNED" : $"BUY {m.Price} ({Store.Current.Name})";
                 tablet.SetActive(owned || m.How == UnlockType.Paid);
