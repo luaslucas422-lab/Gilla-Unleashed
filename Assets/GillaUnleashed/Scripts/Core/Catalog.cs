@@ -38,7 +38,7 @@ namespace GillaUnleashed
     /// <summary>Everything the game can unlock, in one place.</summary>
     public static class Catalog
     {
-        public const int CurrentStage = 2;
+        public const int CurrentStage = 3;
 
         static ModDef M(string id, string n, string d, int s = 2) => new ModDef(id, n, d, s);
 
@@ -59,19 +59,19 @@ namespace GillaUnleashed
             new MenuDef { Id = "static", Name = "Static Menu", How = UnlockType.Level, Level = 10, Col = new Color(.8f,.82f,.85f), Mods = new[]{
                 M("esp","Monster ESP","See monsters through walls",3),
                 M("slowmon","Slow Monsters","Monsters move at half speed",3),
-                M("cloak","Static Cloak","Flicker out of sight for a second",3) }},
+                M("cloak","Static Cloak","Vanish when a monster gets close (10s cooldown)",3) }},
             new MenuDef { Id = "nova", Name = "Nova Menu", How = UnlockType.Level, Level = 18, Col = new Color(.45f,.85f,1f), Mods = new[]{
                 M("moonjump","Moon Jump","Huge launches",3),
                 M("zerog","Zero Gravity","Float freely",3),
                 M("startrail","Star Trail","Sparkles behind you",3) }},
             new MenuDef { Id = "venom", Name = "Venom Menu", How = UnlockType.Level, Level = 28, Col = new Color(.45f,1f,.35f), Mods = new[]{
-                M("sticky","Sticky Hands","Hands stick to anything",3),
-                M("wallclimb","Wall Climb","Climb walls like ground",3),
-                M("toxic","Toxic Trail","Leave a green slime trail",3) }},
+                M("sticky","Sticky Hands","Hands grip much harder",3),
+                M("wallclimb","Wall Climb","Push up walls without falling",3),
+                M("toxic","Toxic Trail","Slime trail that slows monsters",3) }},
             new MenuDef { Id = "abyss", Name = "Abyss Menu", How = UnlockType.Level, Level = 40, Col = new Color(.6f,.35f,1f), Mods = new[]{
                 M("ghost","Ghost Mode","Monsters can't see you",3),
                 M("freeze","Freeze Monsters","Stop every monster",3),
-                M("portal","Abyss Portal","Open a portal back to the lobby",3) }},
+                M("portal","Abyss Portal","Portal pair: here <-> lobby",3) }},
 
             // ---- Paid menus: real-money purchases (prices are placeholders) ----
             new MenuDef { Id = "crown", Name = "Crown Menu", How = UnlockType.Paid, Price = "€2.99", Col = new Color(1f,.85f,.3f), Mods = new[]{

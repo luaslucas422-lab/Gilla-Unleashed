@@ -19,6 +19,12 @@ namespace GillaUnleashed
         readonly List<Transform> loot = new List<Transform>();
         float lootTimer, xpBank;
         bool wasInside;
+        float cloakUntil, cloakReadyAt;
+
+        public float GroundY => center.y;
+        /// <summary>False while Ghost Mode or Static Cloak hides you.</summary>
+        public bool PlayerVisible => !Progress.Active("ghost") && Time.time > cloakUntil;
+        public bool PlayerAudible => !Progress.Active("ghost");
 
         public void Init(Vector3 center, Vector2 size, Vector3 panelPos)
         {
@@ -151,7 +157,26 @@ namespace GillaUnleashed
             }
             wasInside = inside;
 
-            if (live.Count > 0 && inside)
+            // Static Cloak: vanish automatically when a monster gets close.
+            if (Progress.Active("cloak") && Time.time > cloakReadyAt)
+            {
+                foreach (var m in live)
+                {
+                    Vector3 d = m.transform.position - rig.Head.position; d.y = 0;
+                    if (d.sqrMagnitude < 9f)
+                    {
+                        cloakUntil = Time.time + 1.5f;
+                        cloakReadyAt = Time.time + 10f;
+                        Hud.Flash("STATIC CLOAK!");
+                        VRInput.Buzz(true, .4f, .1f);
+                        break;
+                    }
+                }
+            }
+
+            // Hiding with Ghost Mode or Freeze Monsters doesn't earn survival XP — that'd be too easy.
+            bool easyMode = Progress.Active("ghost") || Progress.Active("freeze");
+            if (live.Count > 0 && inside && !easyMode)
             {
                 Quests.Report("survive", dt);
                 int tier = 0;

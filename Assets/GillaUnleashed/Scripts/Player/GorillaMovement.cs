@@ -14,12 +14,14 @@ namespace GillaUnleashed
         public float MaxSpeed = 6.5f;   // Speed Boost mod
         public float GravityScale = 1f; // Low Gravity mod
         public Vector3? Thrust;         // Fly mod: target velocity while flying
+        public float Grip = 0.04f;      // how far you pull off a surface before letting go (Sticky Hands raises it)
+        public bool WallClimb;          // Wall Climb mod
+        float lastWallTouch = -9f, noGravityUntil;
 
         public bool AnyTouching { get; private set; }
         public Vector3 Velocity { get; private set; }
 
         const float HandRadius = 0.07f;
-        const float ReleaseDistance = 0.04f;
         static readonly int Mask = ~(1 << 2); // ignore the player's own layer (Ignore Raycast)
 
         class Hand
@@ -88,7 +90,8 @@ namespace GillaUnleashed
             else
             {
                 rb.useGravity = false; // we apply our own gravity so mods can change it
-                Vector3 vel = rb.velocity + Physics.gravity * GravityScale * dt;
+                Vector3 vel = rb.velocity;
+                if (Time.time > noGravityUntil) vel += Physics.gravity * GravityScale * dt;
                 if (Thrust.HasValue) vel = Vector3.Lerp(vel, Thrust.Value, 4f * dt);
                 rb.velocity = vel;
             }
@@ -106,6 +109,11 @@ namespace GillaUnleashed
                 avg /= history.Length;
                 avg *= JumpMult;
                 if (avg.magnitude > MaxSpeed) avg = avg.normalized * MaxSpeed;
+                if (WallClimb && Time.time - lastWallTouch < .3f)
+                {
+                    avg.y = Mathf.Max(avg.y, 0f) + 2.5f; // wall push carries you up
+                    noGravityUntil = Time.time + .6f;
+                }
                 rb.velocity = avg;
                 if (avg.magnitude > 4f) Quests.Report("launch", 1);
             }
@@ -119,7 +127,8 @@ namespace GillaUnleashed
             {
                 Vector3 off = target - hd.Contact;
                 // Pulled away from the surface (or arm flung far) -> let go.
-                if (Vector3.Dot(off, hd.Normal) > ReleaseDistance || off.magnitude > 0.7f)
+                if (Mathf.Abs(hd.Normal.y) < .5f) lastWallTouch = Time.time;
+                if (Vector3.Dot(off, hd.Normal) > Grip || off.magnitude > 0.7f + Grip * 2f)
                 {
                     hd.Stuck = false;
                     hd.Last = target;

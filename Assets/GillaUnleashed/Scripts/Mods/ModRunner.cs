@@ -6,6 +6,7 @@ namespace GillaUnleashed
     /// Applies the active mods every frame.
     /// Stage 1: Blue Menu (Speed Boost, Platforms, Long Arms).
     /// Stage 2: Icarus Menu (Fly, Low Gravity, Night Vision, Wing Trails, Rainbow Monke, TP Gun).
+    /// Stage 3: Static (ESP, Slow Monsters, Cloak — handled by the monsters), Nova, Venom, Abyss.
     ///
     /// VR controls:   grip = platform · left trigger = fly · right trigger = aim TP Gun, release to teleport
     /// Desktop test:  Q/E = platforms · F = fly · hold T = aim TP Gun, release to teleport
@@ -21,9 +22,14 @@ namespace GillaUnleashed
         bool aiming, aimValid, nightOn;
         Vector3 aimPoint;
 
+        float starTimer, slimeTimer;
+        AbyssPortal portalHere, portalLobby;
+        Rigidbody rb;
+
         void Start()
         {
             var rig = PlayerRig.I;
+            rb = rig.Rb;
             trailL = Trail(rig.LeftHand);
             trailR = Trail(rig.RightHand);
 
@@ -74,9 +80,14 @@ namespace GillaUnleashed
             Platform(lg, ref leftGripWas, ref leftPlat, rig.LeftHand);
             Platform(rg, ref rightGripWas, ref rightPlat, rig.RightHand);
 
+            // ---- Nova Menu ----
+            if (Progress.Active("moonjump")) { mv.JumpMult = 2.1f; mv.MaxSpeed = 16f; }
+            bool zeroG = Progress.Active("zerog");
+            rb.drag = zeroG ? .5f : 0f;
+
             // ---- Icarus Menu ----
-            // Low Gravity
-            mv.GravityScale = Progress.Active("lowgrav") ? 0.3f : 1f;
+            // Low Gravity (Zero Gravity wins if both are on)
+            mv.GravityScale = zeroG ? 0f : Progress.Active("lowgrav") ? 0.3f : 1f;
 
             // Fly: hold left trigger to fly the way your left hand points.
             bool flying = Progress.Active("fly") &&
@@ -118,6 +129,47 @@ namespace GillaUnleashed
 
             // TP Gun
             TpGun(rig);
+
+            // ---- Nova: Star Trail ----
+            bool moving = mv.Velocity.magnitude > .8f;
+            if (Progress.Active("startrail") && moving && (starTimer -= dt) <= 0)
+            {
+                starTimer = .04f;
+                Vector3 at = rig.Head.position - Vector3.up * .5f + Random.insideUnitSphere * .25f;
+                Sparkle.Spawn(at, Color.HSVToRGB(Random.Range(.5f, .7f), .4f, 1f));
+            }
+
+            // ---- Venom ----
+            mv.Grip = Progress.Active("sticky") ? .22f : .04f;
+            mv.WallClimb = Progress.Active("wallclimb");
+            if (Progress.Active("toxic") && moving && (slimeTimer -= dt) <= 0)
+            {
+                slimeTimer = .25f;
+                if (Physics.Raycast(rig.Head.position, Vector3.down, out RaycastHit g, 4f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                    SlimeTrail.Drop(g.point);
+            }
+            SlimeTrail.Tick();
+
+            // ---- Abyss: Portal ----
+            bool portal = Progress.Active("portal");
+            if (portal && portalHere == null)
+            {
+                Vector3 fwd = Vector3.ProjectOnPlane(rig.Head.forward, Vector3.up).normalized;
+                if (fwd.sqrMagnitude < .01f) fwd = Vector3.forward;
+                Vector3 feet = rig.transform.position;
+                Vector3 here = new Vector3(rig.Head.position.x, feet.y, rig.Head.position.z) + fwd * 2f;
+                portalHere = AbyssPortal.Make(here, -fwd);
+                portalLobby = AbyssPortal.Make(WorldBuilder.SpawnPoint + new Vector3(3.5f, 0, -1.5f), Vector3.back);
+                portalHere.Other = portalLobby;
+                portalLobby.Other = portalHere;
+                Hud.Flash("Abyss Portal opened");
+            }
+            else if (!portal && portalHere != null)
+            {
+                Destroy(portalHere.gameObject);
+                if (portalLobby != null) Destroy(portalLobby.gameObject);
+                portalHere = portalLobby = null;
+            }
         }
 
         void TpGun(PlayerRig rig)

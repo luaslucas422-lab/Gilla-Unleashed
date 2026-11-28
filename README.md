@@ -5,7 +5,26 @@ Every model, map and monster is original low-poly art made for this game. Nothin
 
 The mod menus are part of the game itself. They only work inside Gilla Unleashed and are not cheats for any other game.
 
-## Stage 2 (new)
+## Stage 3 (new)
+
+All four high-level free menus now work. None of them need extra buttons.
+
+| Menu | Level | Mods |
+|---|---|---|
+| Static | 10 | **Monster ESP:** monsters glow red through walls · **Slow Monsters:** half speed · **Static Cloak:** you vanish for 1.5 s when a monster gets within 3 m (10 s cooldown) |
+| Nova | 18 | **Moon Jump:** huge launches · **Zero Gravity:** float freely · **Star Trail:** sparkles behind you |
+| Venom | 28 | **Sticky Hands:** your hands grip much harder · **Wall Climb:** pushing off a wall carries you up without falling · **Toxic Trail:** slime puddles that slow monsters |
+| Abyss | 40 | **Ghost Mode:** monsters can't see or hear you · **Freeze Monsters:** every monster stops · **Abyss Portal:** two linked portals, one in front of you and one in the lobby |
+
+Ghost Mode and Freeze Monsters pause survival XP, so they can't be used to farm it.
+
+**Smarter monsters:**
+- **Sight:** a monster needs a clear line to your head. You can hide behind crates, trees and the shed.
+- **Hearing:** moving fast makes noise, and monsters go to where they heard you. Echo is blind but hears from 30 m away.
+- **Memory:** a monster searches your last known spot for about 4 seconds, then goes back to wandering.
+- **Climbing:** most monsters climb up after you if you stand on something. Bonejaw and Mimic Crate can't climb. Ember Wisp flies up to you.
+
+## Stage 2
 
 - **Icarus Menu (unlocks at level 5).** All six mods work:
 
@@ -99,7 +118,9 @@ Assets/GillaUnleashed/Scripts
   Player/Avatar.cs       your gorilla body and worn cosmetics
   Player/Hud.cs          messages in front of your face
   Mods/ModMenu.cs        the X menu
-  Mods/ModRunner.cs      applies active mods (Blue Menu in Stage 1)
+  Mods/ModRunner.cs      applies the active mods
+  Mods/Effects.cs        slime trail, star sparkles, abyss portals
+  Shaders/XRay.shader    see-through-walls shader for Monster ESP
   Monsters/*             monster models, AI and the Monster Area
   World/WorldBuilder.cs  builds the map
   World/Wardrobe.cs      mirror and wear buttons
@@ -108,6 +129,6 @@ Assets/GillaUnleashed/Scripts
 ## Roadmap
 
 - ~~**Stage 2:** Icarus Menu, mirror and wearable cosmetics, daily quests.~~ Done.
-- **Stage 3:** Static, Nova, Venom and Abyss menus; better monster AI (climbing, hearing).
+- ~~**Stage 3:** Static, Nova, Venom, Abyss menus; smarter monsters.~~ Done.
 - **Stage 4:** paid menus with real purchases through Meta Quest in-app purchases and Steam. This only works once the game is registered on those stores.
 - **Stage 5:** online multiplayer with room codes, voice chat (Echo hears voices), and XP for tagging and escaping other players.
