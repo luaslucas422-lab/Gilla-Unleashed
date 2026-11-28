@@ -1,0 +1,64 @@
+# Builds the Quest APK on GitHub's computers (free for public repos) — no PC needed.
+# Needs 3 repo secrets once: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD (see BUILD-ON-PHONE.md).
+# Run it from your phone: GitHub app/site > Actions > "Build Quest APK" > Run workflow.
+# The APK shows up under Releases (and as a workflow artifact).
+name: Build Quest APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["Assets/**", "Packages/**", "ProjectSettings/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space (Android builds are big)
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: false
+
+      - uses: actions/checkout@v4
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-Android-
+
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildMethod: GillaBuild.BuildQuest
+          androidExportType: androidPackage
+          buildName: GillaUnleashed
+
+      - name: Upload APK (workflow artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: GillaUnleashed-APK
+          path: build/Android/*.apk
+
+      - name: Publish APK to Releases (easy phone download)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Gilla Unleashed build ${{ github.run_number }}
+          body: Quest APK built from ${{ github.sha }}. Sideload it onto your Quest (see BUILD-ON-PHONE.md).
+          files: build/Android/*.apk

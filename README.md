@@ -244,6 +244,9 @@ Ghost Mode and Freeze Monsters pause survival XP, so they can't be used to farm 
 
 Mods planned for later stages show **(STAGE N)** in the menu.
 
+## No PC? Build the APK on GitHub
+See **[BUILD-ON-PHONE.md](BUILD-ON-PHONE.md)**. GitHub Actions builds the Quest APK and posts it under Releases.
+
 ## Setup
 
 1. Install **Unity 2022.3 LTS** with **Android Build Support** (needed for Quest).
