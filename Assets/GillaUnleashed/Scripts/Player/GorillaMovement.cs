@@ -12,6 +12,8 @@ namespace GillaUnleashed
         public float ArmScale = 1f;     // Long Arms mod
         public float JumpMult = 1.1f;   // Speed Boost mod
         public float MaxSpeed = 6.5f;   // Speed Boost mod
+        public float GravityScale = 1f; // Low Gravity mod
+        public Vector3? Thrust;         // Fly mod: target velocity while flying
 
         public bool AnyTouching { get; private set; }
         public Vector3 Velocity { get; private set; }
@@ -85,7 +87,10 @@ namespace GillaUnleashed
             }
             else
             {
-                rb.useGravity = true;
+                rb.useGravity = false; // we apply our own gravity so mods can change it
+                Vector3 vel = rb.velocity + Physics.gravity * GravityScale * dt;
+                if (Thrust.HasValue) vel = Vector3.Lerp(vel, Thrust.Value, 4f * dt);
+                rb.velocity = vel;
             }
 
             // Track body speed so releasing a push launches you.
@@ -102,6 +107,7 @@ namespace GillaUnleashed
                 avg *= JumpMult;
                 if (avg.magnitude > MaxSpeed) avg = avg.normalized * MaxSpeed;
                 rb.velocity = avg;
+                if (avg.magnitude > 4f) Quests.Report("launch", 1);
             }
 
             Velocity = AnyTouching ? v : rb.velocity;

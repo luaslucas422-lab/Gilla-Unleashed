@@ -23,6 +23,8 @@ namespace GillaUnleashed
         static readonly Color Gold = new Color(.75f, .58f, .2f);
 
         public static readonly Vector3 SpawnPoint = new Vector3(0, 0, 6);
+        public const float FogDensity = 0.035f;
+        public static readonly Color Ambient = new Color(.2f, .22f, .28f);
 
         public static void Build(Transform root)
         {
@@ -30,10 +32,10 @@ namespace GillaUnleashed
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.035f;
+            RenderSettings.fogDensity = FogDensity;
             RenderSettings.fogColor = Sky;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(.2f, .22f, .28f);
+            RenderSettings.ambientLight = Ambient;
 
             var moon = new GameObject("Moon").AddComponent<Light>();
             moon.type = LightType.Directional;
@@ -101,10 +103,55 @@ namespace GillaUnleashed
             Progress.XPChanged += refresh;
             Progress.Changed += refresh;
 
+            QuestBoard(t, new Vector3(7.5f, 0, 10.2f));
+            Wardrobe.Build(t, new Vector3(-8f, 0, -7f), Vector3.back);
+
             Signpost(t, new Vector3(0, 0, -5), "MONSTER AREA  ^", Vector3.back);
             Signpost(t, new Vector3(5, 0, 0), "FREE BUNDLES  >", Vector3.right);
             Signpost(t, new Vector3(-5, 0, 0), "<  MOD MENU HALL", Vector3.left);
             Signpost(t, new Vector3(0, 0, 5), "PAID VAULT  v", Vector3.forward);
+        }
+
+        static void QuestBoard(Transform t, Vector3 pos)
+        {
+            var b = new GameObject("Quest Board").transform;
+            b.SetParent(t, false);
+            b.position = pos;
+            b.rotation = Quaternion.LookRotation(Vector3.forward);
+            LP.Box(b, new Vector3(-1.3f, .9f, .1f), new Vector3(.15f, 1.8f, .15f), Bark);
+            LP.Box(b, new Vector3(1.3f, .9f, .1f), new Vector3(.15f, 1.8f, .15f), Bark);
+            LP.Box(b, new Vector3(0, 1.75f, .1f), new Vector3(2.8f, 1.5f, .08f), new Color(.1f, .07f, .05f));
+            LP.Text(b, "DAILY QUESTS", new Vector3(0, 2.33f, 0), Quaternion.identity, .13f, new Color(1, .85f, .5f));
+
+            var rows = new TextMesh[Quests.PerDay];
+            var btns = new TextMesh[Quests.PerDay];
+            for (int i = 0; i < Quests.PerDay; i++)
+            {
+                int idx = i;
+                float y = 2.05f - i * .38f;
+                rows[i] = LP.Text(b, "", new Vector3(-.35f, y, 0), Quaternion.identity, .065f, new Color(.9f, .85f, .8f));
+                var btn = PressButton.Make(b, new Vector3(1.0f, y, 0), new Vector3(.5f, .22f, .1f), new Color(.15f, .5f, .2f), "", .055f, () =>
+                {
+                    var list = Quests.TodayList();
+                    if (idx < list.Count) Quests.Claim(list[idx]);
+                });
+                btns[i] = btn.GetComponentInChildren<TextMesh>();
+            }
+
+            System.Action refresh = () =>
+            {
+                var list = Quests.TodayList();
+                for (int i = 0; i < Quests.PerDay; i++)
+                {
+                    if (i >= list.Count) { rows[i].text = ""; btns[i].text = ""; continue; }
+                    var q = list[i];
+                    rows[i].text = $"{q.Label}\n{Mathf.FloorToInt(Quests.ProgressOf(q))}/{q.Goal}   ·   {q.Reward} XP";
+                    btns[i].text = Quests.Claimed(q) ? "DONE" : Quests.Done(q) ? "CLAIM" : "...";
+                }
+            };
+            refresh();
+            Quests.Changed += refresh;
+            Progress.Changed += refresh;
         }
 
         static void Paths(Transform root)
@@ -183,7 +230,7 @@ namespace GillaUnleashed
                 LP.Box(stand, new Vector3(0, .5f, .4f), new Vector3(1.6f, 1, 1f), Wood);
                 LP.Box(stand, new Vector3(0, 1.3f, .4f), new Vector3(.35f, .6f, .35f), Stone, false); // mannequin neck
                 LP.Ball(stand, new Vector3(0, 1.75f, .4f), .55f, Fur, false);                       // mannequin head
-                Cosmetic(stand, b, new Vector3(0, 2.05f, .4f));
+                Cosmetic(stand, b, new Vector3(0, 2.05f, .4f)).localRotation = Quaternion.Euler(0, 180, 0);
 
                 LP.Text(stand, b.Name.ToUpper(), new Vector3(0, 2.75f, .3f), Quaternion.identity, .14f, b.Col);
                 LP.Text(stand, b.Items, new Vector3(0, 2.52f, .3f), Quaternion.identity, .07f, new Color(.85f, .8f, .75f));
@@ -202,33 +249,38 @@ namespace GillaUnleashed
             }
         }
 
-        // Original cosmetics shown on the bundle stands.
-        static void Cosmetic(Transform stand, BundleDef b, Vector3 at)
+        /// <summary>Builds a bundle's cosmetic (sized for a 0.55 m head) and returns its holder.</summary>
+        public static Transform Cosmetic(Transform parent, BundleDef b, Vector3 at)
         {
+            var h = new GameObject(b.Name + " Cosmetic").transform;
+            h.SetParent(parent, false);
+            h.localPosition = at;
             switch (b.Id)
             {
-                case "classic":
-                    LP.Ball(stand, at, .5f, b.Col, false);
-                    LP.Box(stand, at + new Vector3(0, -.05f, -.2f), new Vector3(.6f, .05f, .3f), b.Col, false);
+                case "classic": // hard hat + banana badge
+                    LP.Ball(h, Vector3.zero, .5f, b.Col, false).transform.localScale = new Vector3(.5f, .32f, .5f);
+                    LP.Box(h, new Vector3(0, -.05f, .2f), new Vector3(.6f, .05f, .3f), b.Col, false);
+                    LP.Box(h, new Vector3(.12f, -.75f, .28f), new Vector3(.08f, .14f, .03f), new Color(1, .9f, .2f), false);
                     break;
-                case "midnight":
+                case "midnight": // moon crown
                     for (int i = 0; i < 5; i++)
-                        LP.Box(stand, at + new Vector3((i - 2) * .1f, .08f + (i % 2) * .08f, 0), new Vector3(.06f, .2f + (i % 2) * .1f, .06f), b.Col, false, true);
+                        LP.Box(h, new Vector3((i - 2) * .1f, .08f + (i % 2) * .08f, 0), new Vector3(.06f, .2f + (i % 2) * .1f, .06f), b.Col, false, true);
                     break;
-                case "swamp":
-                    LP.Cyl(stand, at + new Vector3(0, .02f, 0), .7f, .04f, b.Col, false);
-                    LP.Ball(stand, at + new Vector3(.12f, .1f, 0), .16f, new Color(1, .6f, .8f), false);
+                case "swamp": // lily pad hat
+                    LP.Cyl(h, new Vector3(0, .02f, 0), .7f, .04f, b.Col, false);
+                    LP.Ball(h, new Vector3(.12f, .1f, 0), .16f, new Color(1, .6f, .8f), false);
                     break;
-                case "bone":
-                    LP.Box(stand, at + new Vector3(0, -.3f, -.27f), new Vector3(.42f, .4f, .06f), b.Col, false);
-                    LP.Ball(stand, at + new Vector3(-.09f, -.25f, -.3f), .09f, Color.black, false);
-                    LP.Ball(stand, at + new Vector3(.09f, -.25f, -.3f), .09f, Color.black, false);
+                case "bone": // skull mask over the face
+                    LP.Box(h, new Vector3(0, -.3f, .27f), new Vector3(.42f, .4f, .06f), b.Col, false);
+                    LP.Ball(h, new Vector3(-.09f, -.25f, .3f), .09f, Color.black, false);
+                    LP.Ball(h, new Vector3(.09f, -.25f, .3f), .09f, Color.black, false);
                     break;
-                case "lantern":
-                    LP.Box(stand, at + new Vector3(0, .1f, 0), new Vector3(.18f, .24f, .18f), Bark, false);
-                    LP.Ball(stand, at + new Vector3(0, .1f, 0), .13f, b.Col, false, true);
+                case "lantern": // head lantern
+                    LP.Box(h, new Vector3(0, .1f, 0), new Vector3(.18f, .24f, .18f), Bark, false);
+                    LP.Ball(h, new Vector3(0, .1f, 0), .13f, b.Col, false, true);
                     break;
             }
+            return h;
         }
 
         // ---------------- Mod Menu Hall (west) ----------------

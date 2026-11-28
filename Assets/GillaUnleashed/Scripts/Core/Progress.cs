@@ -57,7 +57,23 @@ namespace GillaUnleashed
         {
             PlayerPrefs.SetInt("gu_bundle_" + id, 1);
             PlayerPrefs.Save();
+            Quests.Report("bundle", 1);
             Changed?.Invoke();
+        }
+
+        /// <summary>Which bundle look you're wearing ("" = default gorilla).</summary>
+        public static string Wearing => PlayerPrefs.GetString("gu_wear", "");
+
+        public static void Wear(string bundleId)
+        {
+            PlayerPrefs.SetString("gu_wear", bundleId);
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+        }
+
+        public static BundleDef WornBundle
+        {
+            get { foreach (var b in Catalog.Bundles) if (b.Id == Wearing && HasBundle(b.Id)) return b; return null; }
         }
 
         /// <summary>A mod is active only if it is toggled on AND its menu is owned.</summary>

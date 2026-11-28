@@ -26,6 +26,7 @@ namespace GillaUnleashed
             VRInput.UseFloorOrigin();
             WorldBuilder.Build(transform);
             PlayerRig.Create(WorldBuilder.SpawnPoint);
+            Avatar.Create();
 
             gameObject.AddComponent<Hud>();
             gameObject.AddComponent<ModMenu>();

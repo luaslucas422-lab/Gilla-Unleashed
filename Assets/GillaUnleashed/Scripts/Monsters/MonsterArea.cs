@@ -18,6 +18,7 @@ namespace GillaUnleashed
         readonly List<MonsterAI> live = new List<MonsterAI>();
         readonly List<Transform> loot = new List<Transform>();
         float lootTimer, xpBank;
+        bool wasInside;
 
         public void Init(Vector3 center, Vector2 size, Vector3 panelPos)
         {
@@ -86,6 +87,7 @@ namespace GillaUnleashed
                 ai.Init(d, this);
                 live.Add(ai);
             }
+            Quests.Report("summon", count);
             Hud.Toast($"{d.Name.ToUpper()} IS HUNTING...");
         }
 
@@ -101,6 +103,7 @@ namespace GillaUnleashed
             VRInput.Buzz(true, 1f, 0.4f);
             VRInput.Buzz(false, 1f, 0.4f);
             Clear();
+            wasInside = false;
             PlayerRig.I.Teleport(PlayerRig.I.Spawn);
         }
 
@@ -133,14 +136,24 @@ namespace GillaUnleashed
                     Destroy(l.gameObject);
                     loot.RemoveAt(i);
                     Progress.AddXP(LootXP);
+                    Quests.Report("loot", 1);
                     Hud.Flash($"+{LootXP} XP");
                 }
             }
 
             // Survival XP while monsters are hunting you inside the area.
             live.RemoveAll(m => m == null);
-            if (live.Count > 0 && Contains(rig.Head.position))
+            bool inside = Contains(rig.Head.position);
+            if (wasInside && !inside && live.Count > 0)
             {
+                Hud.Toast("ESCAPED THE MONSTER AREA!");
+                Quests.Report("escape", 1);
+            }
+            wasInside = inside;
+
+            if (live.Count > 0 && inside)
+            {
+                Quests.Report("survive", dt);
                 int tier = 0;
                 foreach (var m in live) tier = Mathf.Max(tier, m.Def.Tier);
                 xpBank += dt * tier * 2f;

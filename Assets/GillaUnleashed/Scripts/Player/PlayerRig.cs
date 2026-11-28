@@ -19,6 +19,7 @@ namespace GillaUnleashed
 
         Transform leftTracked, rightTracked;
         Rigidbody rb;
+        public Rigidbody Rb => rb;
         CapsuleCollider body;
         float yaw, pitch;
 
@@ -56,6 +57,7 @@ namespace GillaUnleashed
             cam.backgroundColor = WorldBuilder.Sky;
             head.gameObject.tag = "MainCamera";
             head.gameObject.AddComponent<AudioListener>();
+            cam.cullingMask = ~(1 << Avatar.Layer); // you don't see your own body; the mirror does
             rig.Head = head;
             rig.Cam = cam;
 
@@ -139,7 +141,7 @@ namespace GillaUnleashed
 
         void DesktopControls()
         {
-            rb.useGravity = true;
+            rb.useGravity = false;
             LeftHand.position = leftTracked.position;
             RightHand.position = rightTracked.position;
 
@@ -147,7 +149,9 @@ namespace GillaUnleashed
             Vector3 f = Vector3.ProjectOnPlane(Head.forward, Vector3.up).normalized;
             Vector3 rgt = Vector3.Cross(Vector3.up, f);
             Vector3 wish = (f * Input.GetAxisRaw("Vertical") + rgt * Input.GetAxisRaw("Horizontal")).normalized * speed;
-            rb.velocity = new Vector3(wish.x, rb.velocity.y, wish.z);
+            float vy = rb.velocity.y + Physics.gravity.y * Move.GravityScale * Time.deltaTime;
+            rb.velocity = new Vector3(wish.x, vy, wish.z);
+            if (Move.Thrust.HasValue) rb.velocity = Vector3.Lerp(rb.velocity, Move.Thrust.Value, 4f * Time.deltaTime);
 
             bool grounded = Physics.Raycast(transform.position + Vector3.up * 0.1f, Vector3.down, 0.2f, ~(1 << 2), QueryTriggerInteraction.Ignore);
             if (grounded && Input.GetKeyDown(KeyCode.Space)) rb.velocity += Vector3.up * 5.5f;

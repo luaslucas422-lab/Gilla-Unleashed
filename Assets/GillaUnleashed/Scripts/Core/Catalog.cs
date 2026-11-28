@@ -32,13 +32,13 @@ namespace GillaUnleashed
     public class BundleDef
     {
         public string Id, Name, Items;
-        public Color Col;
+        public Color Col, Fur;
     }
 
     /// <summary>Everything the game can unlock, in one place.</summary>
     public static class Catalog
     {
-        public const int CurrentStage = 1;
+        public const int CurrentStage = 2;
 
         static ModDef M(string id, string n, string d, int s = 2) => new ModDef(id, n, d, s);
 
@@ -99,11 +99,11 @@ namespace GillaUnleashed
         // Original free bundles (the "normal paid stuff" is free here).
         public static readonly BundleDef[] Bundles =
         {
-            new BundleDef { Id="classic", Name="Classic Bundle", Items="Hard hat, banana badge", Col=new Color(.95f,.8f,.25f) },
-            new BundleDef { Id="midnight", Name="Midnight Bundle", Items="Moon crown, night fur", Col=new Color(.3f,.35f,.8f) },
-            new BundleDef { Id="swamp", Name="Swamp Bundle", Items="Lily hat, moss fur", Col=new Color(.35f,.6f,.3f) },
-            new BundleDef { Id="bone", Name="Bone Bundle", Items="Skull mask, bone fur", Col=new Color(.9f,.88f,.82f) },
-            new BundleDef { Id="lantern", Name="Lantern Bundle", Items="Head lantern, ember fur", Col=new Color(1f,.55f,.2f) },
+            new BundleDef { Id="classic", Name="Classic Bundle", Items="Hard hat, banana badge", Col=new Color(.95f,.8f,.25f), Fur=WorldBuilder.Fur },
+            new BundleDef { Id="midnight", Name="Midnight Bundle", Items="Moon crown, night fur", Col=new Color(.3f,.35f,.8f), Fur=new Color(.13f,.14f,.3f) },
+            new BundleDef { Id="swamp", Name="Swamp Bundle", Items="Lily hat, moss fur", Col=new Color(.35f,.6f,.3f), Fur=new Color(.2f,.3f,.14f) },
+            new BundleDef { Id="bone", Name="Bone Bundle", Items="Skull mask, bone fur", Col=new Color(.9f,.88f,.82f), Fur=new Color(.8f,.77f,.7f) },
+            new BundleDef { Id="lantern", Name="Lantern Bundle", Items="Head lantern, ember fur", Col=new Color(1f,.55f,.2f), Fur=new Color(.45f,.22f,.1f) },
         };
 
         public static MenuDef Menu(string id) { foreach (var m in Menus) if (m.Id == id) return m; return null; }

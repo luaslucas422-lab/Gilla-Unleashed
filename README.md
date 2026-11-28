@@ -5,7 +5,24 @@ Every model, map and monster is original low-poly art made for this game. Nothin
 
 The mod menus are part of the game itself. They only work inside Gilla Unleashed and are not cheats for any other game.
 
-## Stage 1 (this build)
+## Stage 2 (new)
+
+- **Icarus Menu (unlocks at level 5).** All six mods work:
+
+  | Mod | What it does | VR control | Desktop test |
+  |---|---|---|---|
+  | Fly | Fly the way your left hand points | Hold left trigger | Hold F |
+  | Low Gravity | You fall slowly | Always on | Always on |
+  | Night Vision | Fog thins and the dark brightens | Always on | Always on |
+  | Wing Trails | Glowing trails off both hands | Always on | Always on |
+  | Rainbow Monke | Your fur cycles through the rainbow | Always on | Always on |
+  | TP Gun | Shows a laser and target; teleports you on release | Hold right trigger, release | Hold T, release |
+
+- **Gorilla avatar.** You now have a body (head, torso and stretchy arms) that follows your head and hands. You don't see it yourself, but the mirror does, and other players will once multiplayer arrives.
+- **Mirror & Wardrobe (lobby, front left).** Wear any bundle you've claimed. Each bundle has a hat or mask plus its own fur colour.
+- **Daily quests (board next to the level board).** You get 3 new quests every day, such as grabbing loot, surviving, escaping the Monster Area, arm launches, platforms, flying and using the TP Gun. Touch **CLAIM** when one is done to collect bonus XP.
+
+## Stage 1
 
 - **Arm movement:** push off surfaces with your hands to move, and let go mid-swing to launch.
 - **X button:** opens the mod menu above your left hand. Press its buttons with your right hand.
@@ -62,6 +79,8 @@ Press Play with no headset connected to use desktop test mode:
 | Left click | Press the button you're looking at |
 | X | Open the mod menu |
 | Q / E | Platforms (left / right hand) |
+| F | Fly (Icarus) |
+| T | Aim the TP Gun, release to teleport (Icarus) |
 
 ## Code layout
 
@@ -70,22 +89,25 @@ Assets/GillaUnleashed/Scripts
   GameRoot.cs            starts the game automatically and builds everything
   Core/Catalog.cs        every menu, mod, monster and bundle (edit this to add content)
   Core/Progress.cs       level, XP, owned menus, mod toggles (PlayerPrefs)
+  Core/Quests.cs         daily quests
   Core/Store.cs          paid store (TestStore now; Meta and Steam later)
   Core/VRInput.cs        headset and controller input through Unity XR
   Core/LP.cs             low-poly shape, text and material helpers
   Player/GorillaMovement.cs  arm locomotion
   Player/PlayerRig.cs    head, hands, body, desktop test mode
   Player/Interact.cs     touch buttons and desktop clicking
+  Player/Avatar.cs       your gorilla body and worn cosmetics
   Player/Hud.cs          messages in front of your face
   Mods/ModMenu.cs        the X menu
   Mods/ModRunner.cs      applies active mods (Blue Menu in Stage 1)
   Monsters/*             monster models, AI and the Monster Area
   World/WorldBuilder.cs  builds the map
+  World/Wardrobe.cs      mirror and wear buttons
 ```
 
 ## Roadmap
 
-- **Stage 2:** Icarus Menu (Fly, Low Gravity, Night Vision, Wing Trails, Rainbow Monke, TP Gun), a mirror and wearable cosmetics from the free bundles, daily quests.
+- ~~**Stage 2:** Icarus Menu, mirror and wearable cosmetics, daily quests.~~ Done.
 - **Stage 3:** Static, Nova, Venom and Abyss menus; better monster AI (climbing, hearing).
 - **Stage 4:** paid menus with real purchases through Meta Quest in-app purchases and Steam. This only works once the game is registered on those stores.
 - **Stage 5:** online multiplayer with room codes, voice chat (Echo hears voices), and XP for tagging and escaping other players.
