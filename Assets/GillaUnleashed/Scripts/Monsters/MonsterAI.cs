@@ -49,6 +49,7 @@ namespace GillaUnleashed
             Def = def;
             Area = area;
             parts = MonsterModel.Build(def, transform);
+            if (def.Kind == "lurker") wander = area.RandomPoint();
             renderers = GetComponentsInChildren<Renderer>(true);
             normalMats = new Material[renderers.Length][];
             for (int i = 0; i < renderers.Length; i++) normalMats[i] = renderers[i].sharedMaterials;
@@ -95,8 +96,11 @@ namespace GillaUnleashed
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
 
-        float HearRange => Def.Kind == "echo" ? 30f : 12f;
-        bool CanClimb => Def.Kind != "wide" && Def.Kind != "mimic" && Def.Kind != "wisp" && Def.Kind != "missing";
+        float HearRange => Def.Kind == "echo" || Def.Kind == "hush" ? 30f : 12f;
+        /// <summary>How far away it hears your real voice (louder = further).</summary>
+        float VoiceRange => Mathf.Min(6f + Voice.Level * 200f, 30f) * (Def.Kind == "echo" || Def.Kind == "hush" ? 1.5f : 1f);
+        bool CanClimb => Def.Kind != "wide" && Def.Kind != "mimic" && Def.Kind != "wisp" && Def.Kind != "missing" && Def.Kind != "lurker";
+        bool Blind => Def.Kind == "echo" || Def.Kind == "hush" || Def.Kind == "lurker";
 
         void Update()
         {
@@ -149,10 +153,13 @@ namespace GillaUnleashed
             {
                 if (inZone && awake)
                 {
-                    bool sees = Def.Kind != "echo" && Area.PlayerVisible && dist < Area.SightLimit(SightRange) &&
+                    bool sees = !Blind && Area.PlayerVisible && dist < Area.SightLimit(SightRange) &&
                                 !Physics.Linecast(eye, player, Mask, QueryTriggerInteraction.Ignore);
-                    bool hears = Area.PlayerAudible && dist < HearRange && rig.Move.Velocity.magnitude > NoiseSpeed;
+                    bool hears = Area.PlayerAudible && Def.Kind != "lurker" &&
+                                 ((dist < HearRange && rig.Move.Velocity.magnitude > NoiseSpeed) || (Voice.Talking && dist < VoiceRange));
                     if (sees || hears || (Def.Kind == "mimic" && dist < 4f)) { lastKnown = player; memory = Memory; }
+                    // The Lurker only reacts to splashes.
+                    if (Def.Kind == "lurker" && Time.time - Area.LastSplashTime < .2f) { lastKnown = Area.LastSplash; memory = 5f; }
                 }
                 if (!inZone) memory = Mathf.Min(memory, .5f);
             }
@@ -182,6 +189,17 @@ namespace GillaUnleashed
             foreach (var aura in CustomMods.ActiveOf("aura"))                          // Custom: Monster Aura
                 if (dist < 2f + aura.Z * 8f) speed *= 1f - aura.P * .8f;
 
+            // The Still One only moves while you're NOT looking at it.
+            if (Def.Kind == "still")
+            {
+                Vector3 toMe = (eye - player).normalized;
+                bool watched = Vector3.Dot(rig.Head.forward, toMe) > .5f && dist < 25f &&
+                               !Physics.Linecast(player, eye, Mask, QueryTriggerInteraction.Ignore);
+                if (watched) { Animate(0, dt); CheckCatch(rig, player, inZone, dist); return; }
+                speed *= 2.2f;
+            }
+
+            target = Area.Route(me, target); // walk through doorways instead of walls
             Vector3 dir = Flat(target - me);
             specialTimer -= dt;
 
@@ -226,8 +244,14 @@ namespace GillaUnleashed
 
             Animate(speed, dt);
 
-            // ---- Catch ----
+            CheckCatch(rig, player, inZone, dist);
+        }
+
+        void CheckCatch(PlayerRig rig, Vector3 player, bool inZone, float dist)
+        {
             if (Harmless || Time.time < Area.SafeUntil || Progress.Active("godmode")) return;
+            // The Lurker can only grab you while you're in the water.
+            if (Def.Kind == "lurker" && rig.transform.position.y > Area.GroundY + .7f) return;
             float reach = Def.Height * scale + .6f;
             float above = player.y - transform.position.y;
             if (inZone && awake && dist < Radius + .45f && above < reach && above > -.5f)

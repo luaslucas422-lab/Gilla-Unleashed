@@ -63,7 +63,9 @@ namespace GillaUnleashed
                 cores.Add(core.transform);
             }
 
-            if (shade) // Shade's true form: a giant gorilla head of shadow on top
+            if (AssetSlots.Spawn(shade ? "boss_shade" : "boss_error404", transform, Vector3.zero) != null)
+                body.gameObject.SetActive(false); // your model replaces the glitch blob (cores stay)
+            else if (shade) // Shade's true form: a giant gorilla head of shadow on top
             {
                 LP.Box(body, new Vector3(0, 2.2f, -.3f), new Vector3(1.8f, 1.4f, 1.6f), d.Body, false);
                 LP.Box(body, new Vector3(0, 2.4f, -1.12f), new Vector3(1.4f, .3f, .1f), new Color(.08f, .08f, .08f), false);

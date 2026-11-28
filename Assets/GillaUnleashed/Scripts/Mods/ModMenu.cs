@@ -182,7 +182,7 @@ namespace GillaUnleashed
         void BuildSettings()
         {
             Title("SETTINGS", new Color(.7f, .8f, 1f));
-            (string id, string name)[] opts = { ("punch", "Punch (Boss Menu)"), ("title", "Show my title") };
+            (string id, string name)[] opts = { ("punch", "Punch (Boss Menu)"), ("title", "Show my title"), ("mic", "Monsters hear my mic") };
             for (int i = 0; i < opts.Length; i++)
             {
                 var o = opts[i];

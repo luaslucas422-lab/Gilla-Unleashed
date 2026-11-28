@@ -20,6 +20,9 @@ namespace GillaUnleashed
             Transform r = p.Root;
             float H = d.Height, W = d.Width;
 
+            // Your own model, if you dropped one in Resources/Overrides (see README).
+            if (AssetSlots.Spawn("monster_" + d.Id, r, Vector3.zero) != null) return p;
+
             switch (d.Kind)
             {
                 case "wisp":
@@ -66,6 +69,26 @@ namespace GillaUnleashed
                     p.ArmR = Limb(r, new Vector3(W * .62f, H * .8f, 0), new Vector3(.3f, H * .5f, .3f), Color.black);
                     LP.Box(r, new Vector3(0, H * .93f, 0), new Vector3(.5f, .4f, .5f), d.Body, false);
                     Eyes(p, r, d, new Vector3(0, H * .95f, -.26f), .1f, .12f);
+                    break;
+
+                case "hush": // Hush: tall, pale, no eyes, huge ears — hunts by voice
+                    p.LegL = Limb(r, new Vector3(-W * .22f, 0, 0), new Vector3(.12f, H * .45f, .12f), d.Body);
+                    p.LegR = Limb(r, new Vector3(W * .22f, 0, 0), new Vector3(.12f, H * .45f, .12f), d.Body);
+                    LP.Box(r, new Vector3(0, H * .62f, 0), new Vector3(W, H * .35f, W * .5f), d.Body, false);
+                    p.ArmL = Limb(r, new Vector3(-W * .6f, H * .78f, 0), new Vector3(.1f, H * .62f, .1f), d.Body);
+                    p.ArmR = Limb(r, new Vector3(W * .6f, H * .78f, 0), new Vector3(.1f, H * .62f, .1f), d.Body);
+                    LP.Box(r, new Vector3(0, H * .9f, 0), new Vector3(W * .6f, H * .16f, W * .55f), d.Body, false);
+                    LP.Box(r, new Vector3(-W * .42f, H * .93f, 0), new Vector3(.04f, .45f, .3f), d.Body * .8f, false); // ears
+                    LP.Box(r, new Vector3(W * .42f, H * .93f, 0), new Vector3(.04f, .45f, .3f), d.Body * .8f, false);
+                    LP.Box(r, new Vector3(0, H * .86f, -W * .28f), new Vector3(W * .4f, .03f, .02f), new Color(.2f, 0, 0), false); // stitched-shut mouth
+                    break;
+
+                case "lurker": // Lurker: long dark water creature with a fin and glowing eyes
+                    LP.Box(r, new Vector3(0, .35f, 0), new Vector3(W, .6f, H), d.Body, false);
+                    LP.Box(r, new Vector3(0, .35f, -H * .55f), new Vector3(W * .8f, .5f, .5f), d.Body * 1.2f, false);
+                    LP.Box(r, new Vector3(0, .85f, 0), new Vector3(.08f, .6f, H * .4f), d.Body * .7f, false); // fin out of the water
+                    LP.Box(r, new Vector3(0, .35f, H * .55f), new Vector3(W * .2f, .6f, .6f), d.Body * .8f, false); // tail
+                    Eyes(p, r, d, new Vector3(0, .5f, -H * .8f), .12f, W * .25f);
                     break;
 
                 case "mascot":

@@ -81,8 +81,11 @@ namespace GillaUnleashed
             bool fistR = ModTools.I != null && ModTools.I.FistR;
 
             bool plats = Progress.Active("platforms");
-            bool lg = plats && !fistL && (VRInput.LeftGrip || (rig.Desktop && Input.GetKey(KeyCode.Q)));
-            bool rg = plats && !fistR && (VRInput.RightGrip || (rig.Desktop && Input.GetKey(KeyCode.E)));
+            // Grip near loot grabs the loot instead of making a platform.
+            bool lootL = LootItem.LeftHeld || LootItem.NearHand(rig.LeftHand.position);
+            bool lootR = LootItem.RightHeld || LootItem.NearHand(rig.RightHand.position);
+            bool lg = plats && !fistL && !lootL && (VRInput.LeftGrip || (rig.Desktop && Input.GetKey(KeyCode.Q)));
+            bool rg = plats && !fistR && !lootR && (VRInput.RightGrip || (rig.Desktop && Input.GetKey(KeyCode.E)));
 
             // Dash: press Y (desktop: C) to burst forward.
             bool y = rig.Desktop ? Input.GetKey(KeyCode.C) : VRInput.Y;

@@ -55,6 +55,7 @@ namespace GillaUnleashed
             PaidVault(root);
             Forest(root);
             ModLab.Build(root);
+            GillaModes.Build(root);
             GlitchCrate.Place(root, new Vector3(-13, 0, 13));
             GlitchCrate.Place(root, new Vector3(13, 0, -13));
             GlitchCrate.Place(root, new Vector3(-20, 0, -20));

@@ -10,7 +10,32 @@ namespace GillaUnleashed
     public class MonsterArea : MonoBehaviour
     {
         const int MaxMonsters = 6, MaxLoot = 8, LootXP = 25;
-        public static MonsterArea I;
+        /// <summary>Every hunting area (Monster Area, GILLA Base, Basement, Don't Splash).</summary>
+        public static readonly List<MonsterArea> All = new List<MonsterArea>();
+        static MonsterArea main;
+        /// <summary>The area you're in right now (or the main Monster Area).</summary>
+        public static MonsterArea I
+        {
+            get
+            {
+                var rig = PlayerRig.I;
+                if (rig != null) foreach (var a in All) if (a != null && a.Contains(rig.Head.position) && a.InHeight(rig.Head.position)) return a;
+                return main;
+            }
+        }
+
+        /// <summary>Optional pathing (e.g. through doorways in the GILLA base). Null = straight line.</summary>
+        public System.Func<Vector3, Vector3, Vector3> Router;
+        public Vector3 Route(Vector3 from, Vector3 to) => Router != null ? Router(from, to) : to;
+        public bool SpawnLoot = true;
+        public string AreaName = "Monster Area";
+        public float HeightRange = 30f;
+        public bool InHeight(Vector3 p) => Mathf.Abs(p.y - center.y) < HeightRange;
+
+        // Don't Splash: where the last splash happened
+        public Vector3 LastSplash;
+        public float LastSplashTime = -99f;
+        public void Splash(Vector3 at) { LastSplash = at; LastSplashTime = Time.time; }
         public System.Collections.Generic.IReadOnlyList<MonsterAI> Live => live;
         public BossAI Boss { get; private set; }
         /// <summary>Monsters can't catch you until this time (e.g. right after a swap).</summary>
@@ -62,7 +87,8 @@ namespace GillaUnleashed
         {
             get
             {
-                var l = new List<MonsterDef>(Catalog.Monsters);
+                var l = new List<MonsterDef>();
+                foreach (var m in Catalog.Monsters) if (m.Kind != "lurker") l.Add(m); // the Lurker only lives in Don't Splash
                 if (Progress.Active("monstermaker") && CustomMonster.Saved) { CustomMonster.LoadSaved(); l.Add(CustomMonster.Def()); }
                 return l;
             }
@@ -70,15 +96,22 @@ namespace GillaUnleashed
 
         public void Init(Vector3 center, Vector2 size, Vector3 panelPos)
         {
-            I = this;
-            this.center = center;
-            this.size = size;
+            InitBare(center, size);
+            main = this;
             BuildPanel(panelPos);
             ShowSelected();
         }
 
+        /// <summary>An area with no summon panel (used by the GILLA mode maps).</summary>
+        public void InitBare(Vector3 center, Vector2 size)
+        {
+            this.center = center;
+            this.size = size;
+            if (!All.Contains(this)) All.Add(this);
+        }
+
         public bool Contains(Vector3 p) =>
-            Mathf.Abs(p.x - center.x) < size.x * .5f && Mathf.Abs(p.z - center.z) < size.y * .5f;
+            Mathf.Abs(p.x - center.x) < size.x * .5f && Mathf.Abs(p.z - center.z) < size.y * .5f && InHeight(p);
 
         public Vector3 Clamp(Vector3 p)
         {
@@ -280,7 +313,7 @@ namespace GillaUnleashed
 
             // Loot spawns inside the area over time.
             lootTimer -= dt;
-            if (lootTimer <= 0 && loot.Count < MaxLoot)
+            if (SpawnLoot && lootTimer <= 0 && loot.Count < MaxLoot)
             {
                 lootTimer = 4f;
                 var l = LP.Ball(transform, Vector3.zero, 0.22f, new Color(.3f, 1f, .9f), false, true).transform;
@@ -324,7 +357,7 @@ namespace GillaUnleashed
             live.RemoveAll(m => m == null);
             bool inside = Contains(rig.Head.position);
             bool anyHunting = live.Count > 0 || Boss != null;
-            if (wasInside && !inside && anyHunting)
+            if (wasInside && !inside && anyHunting && SpawnLoot)
             {
                 Hud.Toast("ESCAPED THE MONSTER AREA!");
                 Quests.Report("escape", 1);

@@ -33,6 +33,7 @@ namespace GillaUnleashed
             gameObject.AddComponent<ModRunner>();
             gameObject.AddComponent<ModTools>();
             gameObject.AddComponent<UltimateRunner>();
+            gameObject.AddComponent<Voice>();
             gameObject.AddComponent<DesktopClicker>();
 
             Hud.Toast("WELCOME TO GILLA UNLEASHED");

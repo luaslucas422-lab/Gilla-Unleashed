@@ -88,6 +88,13 @@ namespace GillaUnleashed
             hrb.isKinematic = true;
             hrb.useGravity = false;
             hand.AddComponent<HandTag>().Left = left;
+            // Your own hand model, if you dropped one in Resources/Overrides
+            var model = AssetSlots.Spawn(left ? "player_hand_left" : "player_hand_right", hand.transform, Vector3.zero);
+            if (model != null)
+            {
+                model.transform.localScale = Vector3.one / .14f; // undo the hand sphere's size
+                hand.GetComponent<Renderer>().enabled = false;
+            }
             return hand.transform;
         }
 

@@ -5,6 +5,32 @@ Every model, map and monster is original low-poly art made for this game. Nothin
 
 The mod menus are part of the game itself. They only work inside Gilla Unleashed and are not cheats for any other game.
 
+## GILLA Mode (new)
+
+Three portals in the lobby, near the Mod Lab hatch, play it the GILLA way. You move with your arms, grab loot, and stay quiet. All monsters and art are original; drop your own models in with the slots below.
+
+| Portal | What you do |
+|---|---|
+| **The Base** | A huge abandoned base (9 rooms with doorways). Grab gold bars with grip (or throw them) and bring them to the **Recycler** for XP and shards. A hatch leads to **The Basement**, where the diamonds are. |
+| **Don't Splash** | Swing across platforms over dark water and carry the loot back to the dock. Hands or body hitting the water make a **splash**, and splashing calls the **Lurker**. It can only grab you while you're in the water. |
+| **Be the Monster** | You're the monster in the Base, with big red claws. Touch all 6 bot gillas before the 3:00 timer runs out. They run when they see you. |
+
+**Monsters in GILLA Mode:**
+- **Hush** is blind, but hears your **real microphone** from far away.
+- **The Still One** lives in the Basement and only moves while you're **not looking** at it.
+- **Lurker** lives in the water in Don't Splash.
+
+**Monsters hear your mic everywhere now.** Talking near any monster can give you away, and Echo and Hush hear the furthest. You can turn this off in **X menu > SETTINGS > Monsters hear my mic**. On Quest, the game asks for microphone permission the first time.
+
+Monsters in the Base walk through the doorways instead of through walls. You go back to the lobby if you're caught, or when you walk into an exit.
+
+### Drop-in models (use files you have the rights to)
+Put a prefab in `Assets/GillaUnleashed/Resources/Overrides/` named after a slot, and the game uses it instead of the built-in shapes. Slots cover every monster, both bosses, Shade, bot gillas, your hands, gold, diamonds and the recycler.
+
+The full slot list and how-to are in `Resources/Overrides/README.txt`.
+
+Desktop test: **1** = grab/drop loot · left click = catch a bot gilla.
+
 ## The Ultimate Update (Stage 6 Part 2, new)
 
 ### Level cap 100 + badges

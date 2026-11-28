@@ -79,14 +79,15 @@ namespace GillaUnleashed
         {
             Color fur = new Color(.03f, .03f, .035f), face = new Color(.1f, .1f, .11f);
             var r = transform;
+            head = new GameObject("Head").transform;
+            head.SetParent(r, false);
+            head.localPosition = new Vector3(0, 1.4f, .05f);
+            if (AssetSlots.Spawn("npc_shade", r, Vector3.zero) != null) return; // your Shade model
             LP.Box(r, new Vector3(0, .55f, 0), new Vector3(.9f, 1.1f, .7f), fur, false);          // sitting body
             LP.Box(r, new Vector3(-.35f, .15f, .35f), new Vector3(.3f, .3f, .7f), fur, false);     // legs
             LP.Box(r, new Vector3(.35f, .15f, .35f), new Vector3(.3f, .3f, .7f), fur, false);
             LP.Box(r, new Vector3(-.6f, .55f, .15f), new Vector3(.22f, .9f, .22f), fur, false);    // arms
             LP.Box(r, new Vector3(.6f, .55f, .15f), new Vector3(.22f, .9f, .22f), fur, false);
-            head = new GameObject("Head").transform;
-            head.SetParent(r, false);
-            head.localPosition = new Vector3(0, 1.4f, .05f);
             LP.Box(head, Vector3.zero, new Vector3(.6f, .55f, .55f), fur, false);
             LP.Box(head, new Vector3(0, -.06f, .28f), new Vector3(.42f, .3f, .04f), face, false);
             LP.Box(head, new Vector3(0, .17f, .3f), new Vector3(.5f, .08f, .06f), fur, false);

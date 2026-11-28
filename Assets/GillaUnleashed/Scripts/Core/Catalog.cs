@@ -150,6 +150,10 @@ namespace GillaUnleashed
             new MonsterDef { Id="missing", Name="Missing Texture", Kind="missing", Tier=6, Speed=3.3f, Height=2.4f, Width=1.4f, Body=new Color(1,0,1), Eye=Color.black, Blurb="Checker brute that charges" },
             new MonsterDef { Id="null", Name="Null Gorilla", Kind="null", Tier=7, Speed=3.9f, Height=2f, Width=.8f, Body=new Color(.05f,.05f,.05f), Eye=Color.white, Blurb="Invisible except its eyes" },
             new MonsterDef { Id="echo", Name="Echo", Kind="echo", Tier=8, Speed=5f, Height=2.4f, Width=.8f, Body=new Color(.1f,.15f,.25f), Eye=new Color(.3f,.8f,1), Blurb="Hunts by sound" },
+            // GILLA-mode monsters (original designs)
+            new MonsterDef { Id="hush", Name="Hush", Kind="hush", Tier=5, Speed=3.6f, Height=2.8f, Width=.8f, Body=new Color(.78f,.74f,.7f), Eye=Color.black, Blurb="Blind. Hears your voice from far away" },
+            new MonsterDef { Id="still", Name="The Still One", Kind="still", Tier=6, Speed=3f, Height=2.6f, Width=.7f, Body=new Color(.85f,.82f,.78f), Eye=new Color(.2f,.2f,.2f), Blurb="Only moves when you aren't looking" },
+            new MonsterDef { Id="lurker", Name="Lurker", Kind="lurker", Tier=6, Speed=7f, Height=3.2f, Width=1.1f, Body=new Color(.05f,.12f,.14f), Eye=new Color(1,.9f,.3f), Blurb="Lives in the water. Hates splashing" },
             new MonsterDef { Id="error404", Name="Error 404", Kind="boss", Tier=9, LevelReq=20, Speed=2.2f, Height=5f, Width=3.8f, Body=new Color(.08f,.02f,.1f), Eye=new Color(1,.1f,.6f), Blurb="BOSS: slap its glowing cores" },
         };
 

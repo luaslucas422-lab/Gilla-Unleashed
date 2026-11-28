@@ -72,6 +72,8 @@ namespace GillaUnleashed
         public Vector3 Target;
         public string Message;
         public float Radius = .9f;
+        /// <summary>If set, called instead of teleporting to Target.</summary>
+        public System.Action OnUse;
         static float cooldown;
 
         void Update()
@@ -84,6 +86,7 @@ namespace GillaUnleashed
                          (rig.RightHand.position - p).sqrMagnitude < Radius * Radius;
             if (!touch) return;
             cooldown = Time.time + 1.5f;
+            if (OnUse != null) { OnUse(); return; }
             Vector3 offset = rig.Head.position - rig.transform.position; offset.y = 0;
             rig.Teleport(Target - offset);
             if (!string.IsNullOrEmpty(Message)) Hud.Flash(Message);
