@@ -21,6 +21,8 @@ namespace GillaUnleashed
         int maxCores;
         float stunUntil, teleportTimer = 7f, minionTimer = 18f, flicker, spin;
         int minions;
+        bool shade;
+        string minionId = "lagspike";
 
         const float CatchRadius = 1.9f, CoreRadius = 2.6f, SlapSpeed = 2f;
 
@@ -28,11 +30,14 @@ namespace GillaUnleashed
         {
             Def = d;
             area = a;
+            shade = d.Kind == "shadeboss";
+            if (shade) minionId = "null";
             body = new GameObject("Glitch Body").transform;
             body.SetParent(transform, false);
             body.localPosition = new Vector3(0, 2.4f, 0);
 
-            Color pink = new Color(1, .15f, .6f), cyan = new Color(.1f, 1f, 1f);
+            Color pink = shade ? new Color(.2f, 1f, .4f) : new Color(1, .15f, .6f);
+            Color cyan = shade ? new Color(.05f, .3f, .1f) : new Color(.1f, 1f, 1f);
             for (int i = 0; i < 70; i++)
             {
                 Vector3 at = Random.insideUnitSphere * 2f;
@@ -48,7 +53,7 @@ namespace GillaUnleashed
             // Cores circle the body at slap height (outside its catch range).
             coreRing = new GameObject("Cores").transform;
             coreRing.SetParent(transform, false);
-            maxCores = 5;
+            maxCores = shade ? 7 : 5;
             for (int i = 0; i < maxCores; i++)
             {
                 float ang = i / (float)maxCores * Mathf.PI * 2f;
@@ -58,7 +63,14 @@ namespace GillaUnleashed
                 cores.Add(core.transform);
             }
 
-            label = LP.Text(transform, "", new Vector3(0, 5.6f, 0), Quaternion.identity, .35f, pink);
+            if (shade) // Shade's true form: a giant gorilla head of shadow on top
+            {
+                LP.Box(body, new Vector3(0, 2.2f, -.3f), new Vector3(1.8f, 1.4f, 1.6f), d.Body, false);
+                LP.Box(body, new Vector3(0, 2.4f, -1.12f), new Vector3(1.4f, .3f, .1f), new Color(.08f, .08f, .08f), false);
+                LP.Ball(body, new Vector3(-.4f, 2.15f, -1.15f), .25f, d.Eye, false, true);
+                LP.Ball(body, new Vector3(.4f, 2.15f, -1.15f), .25f, d.Eye, false, true);
+            }
+            label = LP.Text(transform, "", new Vector3(0, shade ? 7.2f : 5.6f, 0), Quaternion.identity, .35f, pink);
             UpdateLabel();
         }
 
@@ -66,7 +78,7 @@ namespace GillaUnleashed
         {
             string bar = "";
             for (int i = 0; i < maxCores; i++) bar += i < cores.Count ? "#" : "-";
-            label.text = $"ERROR 404\n[{bar}]";
+            label.text = $"{Def.Name.ToUpper()}\n[{bar}]";
         }
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
@@ -102,14 +114,19 @@ namespace GillaUnleashed
             // cores orbit slowly so you have to chase them around
             spin += dt * (stunned ? 0f : 18f);
             coreRing.localRotation = Quaternion.Euler(0, spin, 0);
-            foreach (var c in cores) c.localScale = Vector3.one * (.4f + Mathf.Sin(Time.time * 6f) * .05f);
+            foreach (var c in cores)
+            {
+                c.localScale = Vector3.one * (.4f + Mathf.Sin(Time.time * 6f) * .05f);
+                // Shade's cores are hidden in shadow until you're close
+                if (shade) c.gameObject.SetActive((c.position - player).sqrMagnitude < 25f || Progress.Active("esp"));
+            }
 
             // slap cores (works even while it's stunned or frozen)
             CheckSlap(rig.LeftHand.position, rig.LeftVel, true);
             CheckSlap(rig.RightHand.position, rig.RightVel, false);
             if (cores.Count == 0) { Die(); return; }
 
-            if (frozen || stunned) return;
+            if (frozen || stunned || TimeStop.Active) return;
 
             Vector3 dir = Flat(player - me);
             float dist = dir.magnitude;
@@ -131,7 +148,7 @@ namespace GillaUnleashed
                     Vector3 side = Quaternion.Euler(0, Random.Range(-60f, 60f), 0) * (-dir.normalized) * Random.Range(5f, 7f);
                     for (int i = 0; i < 16; i++) Sparkle.Spawn(me + Vector3.up * 2f + Random.insideUnitSphere * 2f, new Color(1, .15f, .6f));
                     transform.position = area.Clamp(player + side);
-                    Hud.Flash("ERROR 404: TELEPORT.EXE");
+                    Hud.Flash(shade ? "Shade: \"You can't run from your maker's maker.\"" : "ERROR 404: TELEPORT.EXE");
                 }
 
                 // spawn Lag Spike minions
@@ -139,12 +156,12 @@ namespace GillaUnleashed
                 if (minionTimer <= 0 && minions < 2)
                 {
                     minionTimer = 18f;
-                    var lag = System.Array.Find(Catalog.Monsters, m => m.Id == "lagspike");
-                    if (lag != null) { area.Spawn(lag, area.Clamp(me + transform.right * 3f)); minions++; Hud.Flash("ERROR 404 spawned a Lag Spike!"); }
+                    var lag = System.Array.Find(Catalog.Monsters, m => m.Id == minionId);
+                    if (lag != null) { area.Spawn(lag, area.Clamp(me + transform.right * 3f)); minions++; Hud.Flash($"{Def.Name} spawned a {lag.Name}!"); }
                 }
 
                 // catch
-                if (Time.time > area.SafeUntil && dist < CatchRadius && player.y - me.y < 5f)
+                if (Time.time > area.SafeUntil && !Progress.Active("godmode") && dist < CatchRadius && player.y - me.y < 5f)
                     area.CaughtByBoss();
             }
         }
@@ -169,12 +186,21 @@ namespace GillaUnleashed
             }
         }
 
+        /// <summary>Ultimate Punch: deletes the boss in one hit.</summary>
+        public bool UltimateHit(Vector3 fist)
+        {
+            if (Flat(fist - transform.position).magnitude > 2.8f) return false;
+            Hud.Toast("ULTIMATE PUNCH!");
+            Die();
+            return true;
+        }
+
         void Die()
         {
             for (int i = 0; i < 40; i++)
                 Sparkle.Spawn(transform.position + Vector3.up * 2.4f + Random.insideUnitSphere * 2.5f,
                     i % 2 == 0 ? new Color(1, .15f, .6f) : new Color(.1f, 1f, 1f));
-            area.BossDefeated();
+            if (shade) area.ShadeDefeated(); else area.BossDefeated();
             Destroy(gameObject);
         }
     }

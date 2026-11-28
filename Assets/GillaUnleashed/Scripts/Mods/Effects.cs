@@ -6,15 +6,34 @@ namespace GillaUnleashed
     /// <summary>Venom Menu: Toxic Trail. Slime puddles that slow any monster walking through them.</summary>
     public static class SlimeTrail
     {
-        struct Puddle { public Transform T; public float Until; }
+        struct Puddle { public Transform T; public float Until; public bool Ice; }
         static readonly List<Puddle> puddles = new List<Puddle>();
         const float Life = 6f, Radius = .45f;
 
-        public static void Drop(Vector3 at)
+        /// <summary>ice = Neptune Frost Trail puddle (freezes), otherwise Venom slime (slows).</summary>
+        public static void Drop(Vector3 at, bool ice = false)
         {
-            var go = LP.Cyl(null, at + Vector3.up * .015f, Radius * 2f, .02f, new Color(.35f, 1f, .2f), false, true);
-            go.name = "Slime";
-            puddles.Add(new Puddle { T = go.transform, Until = Time.time + Life });
+            var go = LP.Cyl(null, at + Vector3.up * .015f, Radius * 2f, .02f, ice ? new Color(.6f, .9f, 1f) : new Color(.35f, 1f, .2f), false, true);
+            go.name = ice ? "Frost" : "Slime";
+            puddles.Add(new Puddle { T = go.transform, Until = Time.time + Life, Ice = ice });
+        }
+
+        /// <summary>Frost puddles freeze a monster once, then melt.</summary>
+        public static bool FreezesAt(Vector3 pos)
+        {
+            for (int i = puddles.Count - 1; i >= 0; i--)
+            {
+                var p = puddles[i];
+                if (!p.Ice || p.T == null) continue;
+                Vector3 d = p.T.position - pos; d.y = 0;
+                if (d.sqrMagnitude < (Radius + .3f) * (Radius + .3f))
+                {
+                    Object.Destroy(p.T.gameObject);
+                    puddles.RemoveAt(i);
+                    return true;
+                }
+            }
+            return false;
         }
 
         public static void Tick()
@@ -33,7 +52,7 @@ namespace GillaUnleashed
         {
             foreach (var p in puddles)
             {
-                if (p.T == null) continue;
+                if (p.T == null || p.Ice) continue;
                 Vector3 d = p.T.position - pos; d.y = 0;
                 if (d.sqrMagnitude < (Radius + .3f) * (Radius + .3f)) return true;
             }

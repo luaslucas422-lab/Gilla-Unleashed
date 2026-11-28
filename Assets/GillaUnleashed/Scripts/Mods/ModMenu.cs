@@ -82,15 +82,41 @@ namespace GillaUnleashed
                 col, label, 0.016f, onPress, rightOnly: true);
         }
 
+        /// <summary>Every menu, plus your Custom Menu once you've crafted a mod.</summary>
+        static MenuDef[] AllMenus()
+        {
+            var custom = CustomMods.Menu();
+            if (custom == null) return Catalog.Menus;
+            var l = new System.Collections.Generic.List<MenuDef> { custom };
+            l.AddRange(Catalog.Menus);
+            return l.ToArray();
+        }
+
+        /// <summary>A menu's own mods plus any Shade added to it.</summary>
+        static ModDef[] ModsOf(MenuDef m)
+        {
+            var extras = Progress.Extras(m.Id);
+            if (extras.Length == 0) return m.Mods;
+            var l = new System.Collections.Generic.List<ModDef>(m.Mods);
+            foreach (var id in extras)
+            {
+                var d = Progress.FindMod(id);
+                if (d != null) l.Add(new ModDef(d.Id, "+ " + d.Name, d.Desc + " (from Shade)", d.Stage));
+            }
+            return l.ToArray();
+        }
+
         void BuildHome()
         {
-            Title($"GILLA UNLEASHED   LV {Progress.Level}", new Color(1f, .9f, .7f));
-            int pages = Mathf.CeilToInt(Catalog.Menus.Length / (float)PerPage);
+            string badge = Catalog.Badge(Progress.Level);
+            Title($"LV {Progress.Level} {badge}   ·   {Progress.Shards} SHARDS", Catalog.BadgeColor(Progress.Level));
+            var menus = AllMenus();
+            int pages = Mathf.CeilToInt(menus.Length / (float)PerPage);
             for (int i = 0; i < PerPage; i++)
             {
                 int idx = listPage * PerPage + i;
-                if (idx >= Catalog.Menus.Length) break;
-                var m = Catalog.Menus[idx];
+                if (idx >= menus.Length) break;
+                var m = menus[idx];
                 bool owned = Progress.Owns(m);
                 string tag = owned ? "OPEN" : m.How == UnlockType.Level ? $"LOCKED  LV {m.Level}" :
                              m.How == UnlockType.Boss ? "BEAT ERROR 404" : $"{m.Price}  PAID VAULT";
@@ -117,15 +143,16 @@ namespace GillaUnleashed
         void BuildMenu(MenuDef m)
         {
             const int ModsPerPage = 6;
-            int pages = Mathf.CeilToInt(m.Mods.Length / (float)ModsPerPage);
+            var all = ModsOf(m);
+            int pages = Mathf.CeilToInt(all.Length / (float)ModsPerPage);
             string title = m.How == UnlockType.Boss ? $"BOSS MENU   ({Progress.BossKills} KILLS)" : m.Name.ToUpper();
             if (pages > 1) title += $"   {modPage + 1}/{pages}";
             Title(title, m.Col);
             for (int i = 0; i < ModsPerPage; i++)
             {
                 int idx = modPage * ModsPerPage + i;
-                if (idx >= m.Mods.Length) break;
-                var mod = m.Mods[idx];
+                if (idx >= all.Length) break;
+                var mod = all[idx];
                 bool on = Progress.ModOn(mod.Id);
                 bool needKills = Progress.BossKills < mod.Kills;
                 string label = !mod.Ready ? $"{mod.Name}   (COMING LATER)" :

@@ -31,6 +31,43 @@ namespace GillaUnleashed
         public bool PlayerVisible => !Progress.Active("ghost") && Time.time > cloakUntil;
         public bool PlayerAudible => !Progress.Active("ghost");
 
+        /// <summary>How far monsters can see you, after Dust Storm / Cold Dark / Dwarf Planet / Phase Dash.</summary>
+        public float SightLimit(float normal)
+        {
+            float r = normal;
+            if (Progress.Active("dwarf")) r *= .5f;
+            if (Progress.Active("colddark")) r = Mathf.Min(r, 6f);
+            if (Progress.Active("duststorm")) r = Mathf.Min(r, 3f);
+            if (Time.time < PhaseUntil) r = 0f;
+            return r;
+        }
+        public float PhaseUntil;
+
+        // ---- Mod Shards lying on the ground ----
+        readonly List<Transform> shards = new List<Transform>();
+        public IReadOnlyList<Transform> ShardPickups => shards;
+        public IReadOnlyList<Transform> LootPickups => loot;
+
+        public void DropShard(Vector3 at)
+        {
+            var s = LP.Box(transform, Vector3.zero, new Vector3(.12f, .22f, .12f), new Color(.75f, .3f, 1f), false, true).transform;
+            s.position = at;
+            s.rotation = Quaternion.Euler(0, 0, 45);
+            s.name = "Mod Shard";
+            shards.Add(s);
+        }
+
+        /// <summary>Monsters you can pick on the summon panel (+ your Monster Maker design).</summary>
+        List<MonsterDef> PanelList
+        {
+            get
+            {
+                var l = new List<MonsterDef>(Catalog.Monsters);
+                if (Progress.Active("monstermaker") && CustomMonster.Saved) { CustomMonster.LoadSaved(); l.Add(CustomMonster.Def()); }
+                return l;
+            }
+        }
+
         public void Init(Vector3 center, Vector2 size, Vector3 panelPos)
         {
             I = this;
@@ -68,9 +105,9 @@ namespace GillaUnleashed
 
             Vector3 bs = new Vector3(0.36f, 0.22f, 0.12f);
             PressButton.Make(root, new Vector3(-0.6f, -0.08f, 0), bs, new Color(.3f, .3f, .35f), "< PREV", 0.06f,
-                () => { selected = (selected - 1 + Catalog.Monsters.Length) % Catalog.Monsters.Length; ShowSelected(); });
+                () => { var n = PanelList.Count; selected = (selected - 1 + n) % n; ShowSelected(); });
             PressButton.Make(root, new Vector3(0.6f, -0.08f, 0), bs, new Color(.3f, .3f, .35f), "NEXT >", 0.06f,
-                () => { selected = (selected + 1) % Catalog.Monsters.Length; ShowSelected(); });
+                () => { selected = (selected + 1) % PanelList.Count; ShowSelected(); });
             PressButton.Make(root, new Vector3(-0.15f, -0.08f, -0.02f), new Vector3(0.5f, 0.26f, 0.16f), new Color(.8f, .08f, .08f), "SUMMON", 0.08f, Summon);
             PressButton.Make(root, new Vector3(0.3f, -0.08f, 0), new Vector3(0.28f, 0.22f, 0.12f), new Color(.2f, .2f, .2f), "CLEAR", 0.05f,
                 () => { Clear(); Hud.Toast("Monsters cleared"); });
@@ -78,7 +115,7 @@ namespace GillaUnleashed
 
         void ShowSelected()
         {
-            var d = Catalog.Monsters[selected];
+            var list = PanelList; if (selected >= list.Count) selected = 0; var d = list[selected];
             nameText.text = d.Name.ToUpper();
             nameText.color = d.Eye;
             string lockTxt = Progress.Level < d.LevelReq ? $"   ·   LOCKED until LV {d.LevelReq}" : "";
@@ -87,7 +124,7 @@ namespace GillaUnleashed
 
         void Summon()
         {
-            var d = Catalog.Monsters[selected];
+            var list = PanelList; if (selected >= list.Count) selected = 0; var d = list[selected];
             if (Progress.Level < d.LevelReq) { Hud.Toast($"{d.Name} unlocks at level {d.LevelReq}"); return; }
 
             if (d.Kind == "boss")
@@ -176,14 +213,48 @@ namespace GillaUnleashed
         {
             Boss = null;
             Progress.AddXP(1500);
+            Progress.AddShards(50, true);
             Progress.RecordBossKill();
-            Hud.Toast($"ERROR 404 DELETED!  +1500 XP   (kills: {Progress.BossKills})");
+            Hud.Toast($"ERROR 404 DELETED!  +1500 XP  +50 SHARDS   (kills: {Progress.BossKills})");
             Quests.Report("boss", 1);
+        }
+
+        /// <summary>Shade's secret boss fight (level 100, started from his dialogue).</summary>
+        public void SummonShade()
+        {
+            Clear();
+            var bgo = new GameObject("Shade, the Creator");
+            bgo.transform.SetParent(transform, false);
+            bgo.transform.position = Clamp(center);
+            Boss = bgo.AddComponent<BossAI>();
+            Boss.Init(Catalog.ShadeBoss, this);
+            // bring the player into the arena near the gate
+            var rig = PlayerRig.I;
+            Vector3 offset = rig.Head.position - rig.transform.position; offset.y = 0;
+            rig.Teleport(Clamp(center + new Vector3(0, 0, size.y * .4f)) - offset);
+            SafeUntil = Time.time + 3f;
+            Hud.Toast("SHADE: \"Let's see what you've become.\"");
+            Hud.Toast("Slap his 7 hidden cores. They only show up close.");
+        }
+
+        public void ShadeDefeated()
+        {
+            Boss = null;
+            Progress.AddXP(3000);
+            Progress.AddShards(500, true);
+            bool first = !Progress.ShadeBeaten;
+            Progress.RecordShadeWin();
+            Hud.Toast("SHADE IS DEFEATED!  +500 SHARDS");
+            if (first)
+            {
+                Hud.Toast("New cosmetic: Creator's Crown");
+                Hud.Toast("New title: THE CREATOR'S END");
+            }
         }
 
         public void CaughtByBoss()
         {
-            Hud.Toast("ERROR 404 CORRUPTED YOU — back to lobby");
+            Hud.Toast(Boss != null && Boss.Def.Kind == "shadeboss" ? "SHADE: \"Not yet.\" — back to lobby" : "ERROR 404 CORRUPTED YOU — back to lobby");
             VRInput.Buzz(true, 1f, 0.5f);
             VRInput.Buzz(false, 1f, 0.5f);
             Clear();
@@ -218,6 +289,20 @@ namespace GillaUnleashed
                 l.position = p;
                 l.localScale = new Vector3(0.2f, 0.3f, 0.2f);
                 loot.Add(l);
+            }
+
+            for (int i = shards.Count - 1; i >= 0; i--)
+            {
+                var sh = shards[i];
+                if (sh == null) { shards.RemoveAt(i); continue; }
+                sh.Rotate(0, 150f * dt, 0, Space.World);
+                if (Near(sh.position, rig.LeftHand.position, .35f) || Near(sh.position, rig.RightHand.position, .35f) ||
+                    Near(sh.position, rig.Head.position, .6f))
+                {
+                    Destroy(sh.gameObject);
+                    shards.RemoveAt(i);
+                    Progress.AddShards(Random.Range(1, 4));
+                }
             }
 
             for (int i = loot.Count - 1; i >= 0; i--)

@@ -95,8 +95,9 @@ namespace GillaUnleashed
             if (!Done(q)) { Hud.Toast($"Not done yet: {Mathf.FloorToInt(ProgressOf(q))}/{q.Goal}"); return; }
             PlayerPrefs.SetInt("gu_q_c_" + q.Id, 1);
             PlayerPrefs.Save();
-            Hud.Toast($"+{q.Reward} XP — quest claimed!");
+            Hud.Toast($"+{q.Reward} XP  +10 Mod Shards — quest claimed!");
             Progress.AddXP(q.Reward);
+            Progress.AddShards(10, true);
             Changed?.Invoke();
         }
     }

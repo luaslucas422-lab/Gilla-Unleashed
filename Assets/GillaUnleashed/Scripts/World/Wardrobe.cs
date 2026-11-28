@@ -55,7 +55,7 @@ namespace GillaUnleashed
             for (int i = 0; i <= bs.Length; i++)
             {
                 BundleDef b = i < bs.Length ? bs[i] : null;
-                Vector3 at = new Vector3(1.35f, 2.05f - i * .3f, 0);
+                Vector3 at = new Vector3(1.35f + (i / 6) * .9f, 2.05f - (i % 6) * .3f, 0); // columns of 6
                 Color c = b != null ? b.Col * .7f : new Color(.3f, .3f, .32f);
                 c.a = 1;
                 var btn = PressButton.Make(root, at, new Vector3(.8f, .22f, .1f), c, "", .06f, () =>

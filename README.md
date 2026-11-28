@@ -5,7 +5,83 @@ Every model, map and monster is original low-poly art made for this game. Nothin
 
 The mod menus are part of the game itself. They only work inside Gilla Unleashed and are not cheats for any other game.
 
-## Stage 6 (new)
+## The Ultimate Update (Stage 6 Part 2, new)
+
+### Level cap 100 + badges
+- You can now reach level **100**.
+- Every 10 levels earns a new badge, shown on the level board, in the X menu, and above your head in the mirror:
+
+  | Level | Badge |
+  |---|---|
+  | 10 | Bronze |
+  | 20 | Silver |
+  | 30 | Gold |
+  | 40 | Jade |
+  | 50 | Mars |
+  | 60 | Jupiter |
+  | 70 | Saturn |
+  | 80 | Neptune |
+  | 90 | Pluto |
+  | 100 | ULTIMATE |
+
+### Mod Shards
+A new material (purple crystals). You get them from:
+- **Monsters:** a stunned, frozen, slipped, shrunk or punched monster sometimes drops one.
+- **Error 404:** +50 per kill.
+- **Daily quests:** +10 per claim.
+- **Glitch crates:** purple, flickering, found in the Monster Area, the lobby edges and the Mod Lab. Slap one open for 5–15 shards; it comes back after 90 s.
+
+### Mod Lab (underground)
+Step on the green hatch next to the campfire to go down; the EXIT pad takes you back. It's a glitchy computer lab with servers, wires and scrolling code.
+
+- **Custom Mod station:**
+  - Pick a base, then set 4 sliders: **Power, Speed, Colour, Size/Range**.
+  - Crafting costs shards. Saved mods appear in **X menu > Custom Menu**.
+  - Save slots: 1 + 1 every 10 levels (11 at level 100).
+- **Combine station:**
+  - Combine two mods you own (25 shards) to unlock a new base.
+  - Known recipes: **Frost Wings** (Fly + Freeze Ray), **Trampoline** (Platforms + Bounce), **Shock Slap** (Strong Punch + Stun Flashlight).
+  - Plus **3 secret recipes**. Ask Shade for hints.
+  - The starter bases are Jump Boost, Monster Aura and Glow Trail.
+- **Monster Maker station** (Ultimate Menu):
+  - Design your monster's size, speed, body colour, eye colour and shape, then save it.
+  - Pick **Your Monster** on the Monster Area panel to summon it.
+
+### Planet menus
+
+| Menu | Level | Mods |
+|---|---|---|
+| Mars | 50 | **Mars Gravity:** 38% gravity · **Dust Storm:** monsters can't see you past 3 m · **Lava Hands:** touching a monster stuns it |
+| Jupiter | 60 | **Storm Eye:** lightning stuns a hunting monster every 8 s · **Gravity Well:** pulls loot and shards to you · **Gas Giant:** huge reach and a big body |
+| Saturn | 70 | **Ring Shield:** knocks away monsters that get close · **Moon Orbit:** a moon circles you and bonks monsters · **Ring Glide:** spread your arms wide to glide |
+| Neptune | 80 | **Deep Freeze Aura:** nearby monsters move 70% slower · **Tidal Wave:** pushes monsters away when one gets close · **Frost Trail:** ice puddles freeze monsters |
+| Pluto | 90 | **Dwarf Planet:** monsters see half as far · **Cold Dark:** monsters can't see you past 6 m · **Pluto Leap:** slap down in mid-air to air-jump |
+
+### Ultimate Menu (level 100)
+
+| Mod | What it does |
+|---|---|
+| **God Mode** | Monsters can't catch you, and you glow gold |
+| **Time Stop** | Clap your hands to freeze every monster and boss for 10 s (30 s cooldown) |
+| **Ultimate Punch** | A fist punch deletes any monster, even Error 404 |
+| **Monster Maker** | Unlocks the Monster Maker station in the Mod Lab |
+
+### Shade (secret)
+- **Getting in:** behind the Monster Area shed, the back wall has a **loose plank**. Slap it hard to break it open. Behind it is a dark room with a green force field that monsters can't pass.
+- **Talking:** Shade is a shady black gorilla in the corner. Walk up and he mumbles and talks; touch the buttons on the lectern to answer.
+- **What he offers:**
+  - **Upgrade a menu:** put any mod from another menu into one of yours. It costs 100 shards, +50 each time, up to 3 per menu. Added mods show with a **+** in that menu.
+  - **Secret cosmetics:** Shade Hood (150), Void Eyes (250) and Static Crown (400).
+  - **Hints** for the secret recipes.
+  - **"Who are you?"** He slowly admits that **he made Error 404**.
+- **His secret boss fight (level 100):** pick **FIGHT ME** to face **Shade, the Creator**.
+  - 7 cores that only show up when you're close.
+  - He summons Null Gorillas.
+  - **Rewards:** +500 shards, the **Creator's Crown** and the title **THE CREATOR'S END**.
+
+Desktop test: **V** = clap (Time Stop). Left click while close and looking at a plank or crate = slap.
+
+## Stage 6
 
 Stages 4 (real purchases) and 5 (multiplayer) are skipped for now. Their mods show **(COMING LATER)** in the menu.
 
@@ -191,7 +267,12 @@ Assets/GillaUnleashed/Scripts
   Mods/ModMenu.cs        the X menu
   Mods/ModRunner.cs      applies the active mods
   Mods/Tools.cs          Tool + Tamer tools, bananas, Boss Menu punches
-  Monsters/BossAI.cs     Error 404
+  Monsters/BossAI.cs     Error 404 (and Shade's true form)
+  Ultimate/CustomMods.cs crafting data, Monster Maker, Time Stop
+  Ultimate/ModLab.cs     the Mod Lab and its 3 stations
+  Ultimate/Shade.cs      Shade, his dialogue and upgrades
+  Ultimate/UltimateRunner.cs  planet, Ultimate and custom mod effects
+  Ultimate/Interactables.cs   glitch crates, hatch teleporters, loose plank
   Mods/Effects.cs        slime trail, star sparkles, abyss portals
   Shaders/XRay.shader    see-through-walls shader for Monster ESP
   Monsters/*             monster models, AI and the Monster Area
@@ -201,7 +282,7 @@ Assets/GillaUnleashed/Scripts
 
 ## Roadmap
 
-- **Stage 6 Part 2, the Ultimate Update:** planning now.
+- ~~**Stage 6 Part 2, the Ultimate Update.**~~ Done.
 
 - ~~**Stage 2:** Icarus Menu, mirror and wearable cosmetics, daily quests.~~ Done.
 - ~~**Stage 3:** Static, Nova, Venom, Abyss menus; smarter monsters.~~ Done.

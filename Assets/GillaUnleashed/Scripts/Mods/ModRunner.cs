@@ -92,6 +92,7 @@ namespace GillaUnleashed
                 Vector3 f = Vector3.ProjectOnPlane(rig.Head.forward, Vector3.up).normalized;
                 rb.velocity = f * 9f + Vector3.up * 2f;
                 Hud.Flash("DASH!");
+                UltimateRunner.OnDash();
             }
             lastY = y;
             Platform(lg, ref leftGripWas, ref leftPlat, rig.LeftHand);
@@ -197,6 +198,9 @@ namespace GillaUnleashed
                 if (portalLobby != null) Destroy(portalLobby.gameObject);
                 portalHere = portalLobby = null;
             }
+
+            // ---- Ultimate Update mods (planets, Ultimate Menu, custom mods) ----
+            if (UltimateRunner.I != null) UltimateRunner.I.Tick(rig, mv, rb, dt);
         }
 
         void TpGun(PlayerRig rig, bool fist)

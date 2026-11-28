@@ -275,7 +275,8 @@ namespace GillaUnleashed
             bool strong = allowed && Progress.Active("strongpunch");
             bool ground = allowed && Progress.Active("groundpunch");
             bool glitch = allowed && Progress.Active("glitchpunch");
-            bool any = strong || ground || glitch;
+            bool ultimate = allowed && Progress.Active("ultimatepunch");
+            bool any = strong || ground || glitch || ultimate;
 
             FistL = any && !rig.Desktop && VRInput.LeftGrip && VRInput.LeftTrigger;
             FistR = any && (rig.Desktop ? Input.GetKey(KeyCode.R) : VRInput.RightGrip && VRInput.RightTrigger);
@@ -320,6 +321,29 @@ namespace GillaUnleashed
             }
 
             bool hit = false;
+
+            // Ultimate Punch: deletes any monster you hit — even a boss.
+            if (Progress.Active("ultimatepunch"))
+            {
+                if (area.Boss != null && area.Boss.UltimateHit(fist)) { cool = Time.time + .5f; return; }
+                var gone = new List<MonsterAI>();
+                foreach (var m in area.Live)
+                {
+                    if (m == null || m.Tamed) continue;
+                    Vector3 fl = fist - m.transform.position; fl.y = 0;
+                    if (fl.magnitude <= m.Radius + .35f && fist.y >= m.transform.position.y - .2f && fist.y <= m.Top + .2f) gone.Add(m);
+                }
+                foreach (var m in gone)
+                {
+                    for (int i = 0; i < 12; i++) Sparkle.Spawn(m.transform.position + Vector3.up + Random.insideUnitSphere, new Color(1f, .85f, .2f));
+                    area.DropShard(m.transform.position + Vector3.up * .5f);
+                    area.Remove(m);
+                    Hud.Flash("DELETED!");
+                    hit = true;
+                }
+                if (hit) { cool = Time.time + .35f; VRInput.Buzz(left, 1f, .15f); return; }
+            }
+
             // Monsters
             foreach (var m in area.Live)
             {

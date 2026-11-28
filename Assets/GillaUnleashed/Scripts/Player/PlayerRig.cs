@@ -117,7 +117,7 @@ namespace GillaUnleashed
             if (Desktop) DesktopControls();
             else Move.Step(leftTracked.position, rightTracked.position, Time.deltaTime);
 
-            if (transform.position.y < -20f) Teleport(Spawn); // fell out of the world
+            if (transform.position.y < -60f) Teleport(Spawn); // fell out of the world (the Mod Lab is at -40)
 
             float dt = Mathf.Max(Time.deltaTime, .0001f);
             LeftVel = Vector3.Lerp(LeftVel, (LeftHand.position - lastL) / dt, .5f);

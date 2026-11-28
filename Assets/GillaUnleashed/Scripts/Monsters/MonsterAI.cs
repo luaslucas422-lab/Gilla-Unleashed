@@ -59,9 +59,18 @@ namespace GillaUnleashed
         }
 
         // ---------------- called by tools / punches ----------------
-        public void Stun(float seconds) => stunUntil = Mathf.Max(stunUntil, Time.time + seconds);
-        public void Slip() { slipUntil = Time.time + 3f; Hud.Flash($"{Def.Name} slipped!"); }
-        public void Shrink(float seconds) => shrinkUntil = Time.time + seconds;
+        public void Stun(float seconds) { stunUntil = Mathf.Max(stunUntil, Time.time + seconds); MaybeDropShard(); }
+        public void Slip() { slipUntil = Time.time + 3f; Hud.Flash($"{Def.Name} slipped!"); MaybeDropShard(); }
+        public void Shrink(float seconds) { shrinkUntil = Time.time + seconds; MaybeDropShard(); }
+
+        float shardReadyAt;
+        /// <summary>Stunned or punched monsters sometimes drop a Mod Shard.</summary>
+        void MaybeDropShard()
+        {
+            if (Tamed || Time.time < shardReadyAt) return;
+            shardReadyAt = Time.time + 6f;
+            if (Random.value < .4f) Area.DropShard(transform.position + Vector3.up * .5f);
+        }
 
         public void Knockback(Vector3 velocity)
         {
@@ -69,6 +78,7 @@ namespace GillaUnleashed
             if (knock.y < 2f) knock.y = 2f;
             airY = Mathf.Max(airY, .06f);
             memory = 0;
+            MaybeDropShard();
         }
 
         public void GlitchAway(Vector3 from)
@@ -96,7 +106,7 @@ namespace GillaUnleashed
             UpdateEsp();
             UpdateScale(dt);
 
-            if (Progress.Active("freeze")) return; // Abyss: Freeze Monsters
+            if (Progress.Active("freeze") || TimeStop.Active) return; // Abyss: Freeze Monsters · Ultimate: Time Stop
 
             // Knocked into the air by a punch.
             if (airY > 0f)
@@ -139,7 +149,7 @@ namespace GillaUnleashed
             {
                 if (inZone && awake)
                 {
-                    bool sees = Def.Kind != "echo" && Area.PlayerVisible && dist < SightRange &&
+                    bool sees = Def.Kind != "echo" && Area.PlayerVisible && dist < Area.SightLimit(SightRange) &&
                                 !Physics.Linecast(eye, player, Mask, QueryTriggerInteraction.Ignore);
                     bool hears = Area.PlayerAudible && dist < HearRange && rig.Move.Velocity.magnitude > NoiseSpeed;
                     if (sees || hears || (Def.Kind == "mimic" && dist < 4f)) { lastKnown = player; memory = Memory; }
@@ -163,10 +173,14 @@ namespace GillaUnleashed
             float speed = !awake ? 0f : Def.Speed * (Chasing ? 1f : .35f);
             if (Progress.Active("slowmon")) speed *= .5f;
             if (SlimeTrail.SlowsAt(me)) speed *= .5f;
+            if (SlimeTrail.FreezesAt(me)) { Stun(2f); return; }                         // Neptune: Frost Trail
             if (Chasing && Def.Kind == "echo") speed *= 1.15f;
             if (Time.time < shrinkUntil) speed *= .6f;
             if (BaseScale < 1f) speed *= .85f;
             if (Time.time < chargeUntil) speed *= 2.6f;
+            if (Progress.Active("deepfreeze") && dist < 4f) speed *= .3f;              // Neptune: Deep Freeze Aura
+            foreach (var aura in CustomMods.ActiveOf("aura"))                          // Custom: Monster Aura
+                if (dist < 2f + aura.Z * 8f) speed *= 1f - aura.P * .8f;
 
             Vector3 dir = Flat(target - me);
             specialTimer -= dt;
@@ -213,7 +227,7 @@ namespace GillaUnleashed
             Animate(speed, dt);
 
             // ---- Catch ----
-            if (Harmless || Time.time < Area.SafeUntil) return;
+            if (Harmless || Time.time < Area.SafeUntil || Progress.Active("godmode")) return;
             float reach = Def.Height * scale + .6f;
             float above = player.y - transform.position.y;
             if (inZone && awake && dist < Radius + .45f && above < reach && above > -.5f)

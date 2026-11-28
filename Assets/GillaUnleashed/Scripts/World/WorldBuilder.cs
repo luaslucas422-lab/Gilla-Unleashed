@@ -54,6 +54,10 @@ namespace GillaUnleashed
             ModHall(root);
             PaidVault(root);
             Forest(root);
+            ModLab.Build(root);
+            GlitchCrate.Place(root, new Vector3(-13, 0, 13));
+            GlitchCrate.Place(root, new Vector3(13, 0, -13));
+            GlitchCrate.Place(root, new Vector3(-20, 0, -20));
         }
 
         // ---------------- Lobby ----------------
@@ -97,8 +101,12 @@ namespace GillaUnleashed
             System.Action refresh = () =>
             {
                 string t = Progress.Title != "" && Progress.Setting("title") ? $"   ·   {Progress.Title}" : "";
-                lvl.text = $"GILLA UNLEASHED   ·   LEVEL {Progress.Level}{t}";
-                info.text = $"XP {Progress.XP} / {Progress.Need(Progress.Level)}     ·     press X for mods";
+                string badge = Catalog.Badge(Progress.Level);
+                lvl.text = $"GILLA UNLEASHED   ·   LEVEL {Progress.Level}{(badge != "" ? "  " + badge : "")}{t}";
+                lvl.color = Catalog.BadgeColor(Progress.Level);
+                info.text = Progress.Level >= Catalog.MaxLevel
+                    ? $"MAX LEVEL   ·   {Progress.Shards} Mod Shards   ·   press X for mods"
+                    : $"XP {Progress.XP} / {Progress.Need(Progress.Level)}   ·   {Progress.Shards} Mod Shards   ·   press X for mods";
             };
             refresh();
             Progress.XPChanged += refresh;
@@ -173,7 +181,18 @@ namespace GillaUnleashed
             Color wall = new Color(.18f, .1f, .09f);
             float zf = c.z + size.y / 2, zb = c.z - size.y / 2, xl = c.x - size.x / 2, xr = c.x + size.x / 2;
 
-            LP.Box(t, new Vector3(c.x, 1.5f, zb), new Vector3(size.x, 3, .4f), wall);
+            // Back wall, with a hole behind the shed covered by a loose plank (Shade's secret room).
+            const float holeX = 10f, holeW = 1.4f, holeH = 2.1f;
+            float leftLen = holeX - holeW / 2 - xl, rightLen = xr - (holeX + holeW / 2);
+            LP.Box(t, new Vector3(xl + leftLen / 2, 1.5f, zb), new Vector3(leftLen, 3, .4f), wall);
+            LP.Box(t, new Vector3(xr - rightLen / 2, 1.5f, zb), new Vector3(rightLen, 3, .4f), wall);
+            LP.Box(t, new Vector3(holeX, (holeH + 3) / 2, zb), new Vector3(holeW, 3 - holeH, .4f), wall);
+            var plank = LP.Box(t, new Vector3(holeX, holeH / 2, zb + .05f), new Vector3(holeW + .1f, holeH, .3f), new Color(.32f, .22f, .13f));
+            plank.name = "Loose Plank";
+            plank.AddComponent<LoosePlank>();
+            for (int k = 0; k < 3; k++) // plank seams so it looks loose
+                LP.Box(plank.transform, new Vector3(-.33f + k * .33f, 0, -.52f), new Vector3(.03f, .95f, .05f), new Color(.15f, .1f, .06f), false);
+            SecretRoom(t, new Vector3(holeX, 0, zb), holeW, holeH);
             LP.Box(t, new Vector3(xl, 1.5f, c.z), new Vector3(.4f, 3, size.y), wall);
             LP.Box(t, new Vector3(xr, 1.5f, c.z), new Vector3(.4f, 3, size.y), wall);
             float half = (size.x - 6) / 2; // gate gap of 6m
@@ -210,8 +229,31 @@ namespace GillaUnleashed
             red.range = 22;
             red.intensity = 1.2f;
 
+            for (int i = 0; i < 4; i++) GlitchCrate.Place(t, c + new Vector3(Random.Range(-13f, 13f), 0, Random.Range(-10f, 10f)));
+
             var area = t.gameObject.AddComponent<MonsterArea>();
             area.Init(c, size, new Vector3(0, 1.2f, zf + 3.2f));
+        }
+
+        /// <summary>The dark room behind the Monster Area's back wall, where Shade waits.</summary>
+        static void SecretRoom(Transform t, Vector3 door, float holeW, float holeH)
+        {
+            Color dark = new Color(.03f, .03f, .035f);
+            float x0 = door.x - 4f, x1 = door.x + 4f, z0 = door.z - .2f, z1 = door.z - 8f;
+            float cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+            LP.Box(t, new Vector3(cx, .02f, cz), new Vector3(8, .04f, 8), new Color(.04f, .04f, .04f), false);
+            LP.Box(t, new Vector3(cx, 3.2f, cz), new Vector3(8.4f, .4f, 8.4f), dark);          // ceiling
+            LP.Box(t, new Vector3(x0, 1.5f, cz), new Vector3(.4f, 3, 8), dark);
+            LP.Box(t, new Vector3(x1, 1.5f, cz), new Vector3(.4f, 3, 8), dark);
+            LP.Box(t, new Vector3(cx, 1.5f, z1), new Vector3(8.4f, 3, .4f), dark);
+            // Green force field just inside the hole: you can pass, monsters can't.
+            var field = LP.Box(t, new Vector3(door.x, holeH / 2, z0 - .15f), new Vector3(holeW, holeH, .02f), new Color(.2f, 1f, .4f), false, true);
+            field.name = "Force Field";
+            field.AddComponent<FieldPulse>();
+            // junk in the corners
+            LP.Box(t, new Vector3(x0 + .8f, .4f, z1 + .8f), new Vector3(.8f, .8f, .8f), new Color(.12f, .08f, .05f));
+            LP.Box(t, new Vector3(x0 + .8f, 1.1f, z1 + .8f), new Vector3(.5f, .5f, .5f), new Color(.1f, .07f, .05f));
+            Shade.Build(t, new Vector3(cx, 0, cz), new Vector3(x1 - 1.1f, 0, z1 + 1.1f), new Vector3(x1 - 2.6f, 0, z1 + 2.8f));
         }
 
         // ---------------- Free Bundles (east) ----------------
@@ -279,6 +321,28 @@ namespace GillaUnleashed
                     LP.Ball(h, new Vector3(-.09f, -.25f, .3f), .09f, Color.black, false);
                     LP.Ball(h, new Vector3(.09f, -.25f, .3f), .09f, Color.black, false);
                     break;
+                case "hood": // Shade Hood
+                    LP.Box(h, new Vector3(0, -.05f, -.05f), new Vector3(.62f, .35f, .6f), b.Col, false);
+                    LP.Box(h, new Vector3(0, -.3f, -.25f), new Vector3(.62f, .4f, .12f), b.Col, false);
+                    break;
+                case "voideyes": // Void Eyes mask
+                    LP.Box(h, new Vector3(0, -.22f, .27f), new Vector3(.46f, .16f, .05f), Color.black, false);
+                    LP.Ball(h, new Vector3(-.1f, -.22f, .3f), .09f, b.Col, false, true);
+                    LP.Ball(h, new Vector3(.1f, -.22f, .3f), .09f, b.Col, false, true);
+                    break;
+                case "staticcrown": // Static Crown
+                    for (int i = 0; i < 6; i++)
+                        LP.Box(h, new Vector3((i - 2.5f) * .08f, .1f + (i % 2) * .06f, 0), new Vector3(.05f, .18f + (i % 2) * .08f, .05f), b.Col, false, true);
+                    h.gameObject.AddComponent<FieldPulse>();
+                    break;
+                case "creator": // Creator's Crown (beat Shade)
+                    LP.Cyl(h, new Vector3(0, .05f, 0), .5f, .12f, new Color(.05f, .05f, .05f), false);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float a = i / 5f * Mathf.PI * 2f;
+                        LP.Ball(h, new Vector3(Mathf.Cos(a) * .22f, .16f, Mathf.Sin(a) * .22f), .08f, b.Col, false, true);
+                    }
+                    break;
                 case "glitch": // 404 Halo: a ring of flickering glitch cubes
                     for (int i = 0; i < 10; i++)
                     {
@@ -301,15 +365,22 @@ namespace GillaUnleashed
         static void ModHall(Transform root)
         {
             var t = Group(root, "Mod Menu Hall", Vector3.zero);
-            LP.Box(t, new Vector3(-30, .02f, 0), new Vector3(10, .04f, 30), new Color(.1f, .1f, .13f), false);
-            LP.Sign(t, "MOD MENU HALL — LEVEL UP TO UNLOCK", new Vector3(-34.5f, 3.6f, 0), Vector3.left, .38f, new Color(.06f, .08f, .18f), new Color(.6f, .8f, 1f), 13f);
+            LP.Box(t, new Vector3(-32, .02f, 0), new Vector3(16, .04f, 30), new Color(.1f, .1f, .13f), false);
+            LP.Sign(t, "MOD MENU HALL — LEVEL UP TO UNLOCK", new Vector3(-40.5f, 5.6f, 0), Vector3.left, .38f, new Color(.06f, .08f, .18f), new Color(.6f, .8f, 1f), 13f);
+            LP.Box(t, new Vector3(-37, .5f, 0), new Vector3(3, 1, 30), Stone); // raised back row for the high-level menus
             for (int i = 0; i < 6; i++)
                 LP.Box(t, new Vector3(-34, 2, -12.5f + i * 5), new Vector3(.6f, 4, .6f), Stone);
 
             var free = new List<MenuDef>();
             foreach (var m in Catalog.Menus) if (m.How != UnlockType.Paid) free.Add(m); // level menus + Boss Menu
+            const int front = 9; // first 9 in front, the rest (planets + Ultimate) on the raised back row
+            int back = free.Count - front;
             for (int i = 0; i < free.Count; i++)
-                MenuPedestal(t, free[i], new Vector3(-31, 0, (i - (free.Count - 1) / 2f) * 3.2f), Vector3.left, Stone);
+            {
+                bool f = i < front;
+                int k = f ? i : i - front, n = f ? front : back;
+                MenuPedestal(t, free[i], new Vector3(f ? -31 : -37, f ? 0 : 1, (k - (n - 1) / 2f) * 3.2f), Vector3.left, Stone);
+            }
         }
 
         // ---------------- Paid Vault (south) ----------------
@@ -375,7 +446,7 @@ namespace GillaUnleashed
             {
                 tries++;
                 Vector3 p = new Vector3(Random.Range(-72f, 72f), 0, Random.Range(-72f, 72f));
-                if (Mathf.Abs(p.x) < 40 && Mathf.Abs(p.z) < 64) continue;   // keep play areas clear
+                if (Mathf.Abs(p.x) < 42 && Mathf.Abs(p.z) < 72) continue;   // keep play areas (and Shade's room) clear
                 if (Random.value < .5f) PineTree(t, p); else DeadTree(t, p);
                 placed++;
             }
@@ -437,6 +508,19 @@ namespace GillaUnleashed
     public class Spin : MonoBehaviour
     {
         void Update() => transform.Rotate(0, 40f * Time.deltaTime, 0, Space.World);
+    }
+
+    /// <summary>Gently pulses/flickers a glowing object (force field, static crown).</summary>
+    public class FieldPulse : MonoBehaviour
+    {
+        Vector3 baseScale; float t;
+        void Start() => baseScale = transform.localScale;
+        void Update()
+        {
+            t += Time.deltaTime;
+            float k = 1f + Mathf.Sin(t * 5f) * .03f;
+            transform.localScale = new Vector3(baseScale.x * k, baseScale.y * k, baseScale.z);
+        }
     }
 
     public class Flicker : MonoBehaviour

@@ -15,6 +15,7 @@ namespace GillaUnleashed
         Transform head, torso, armL, armR, cosmetic;
         TextMesh title;
         public bool BigHead;
+        public float BodyScale = 1f; // Jupiter: Gas Giant
         Material fur;
         string shown = "?";
 
@@ -89,7 +90,10 @@ namespace GillaUnleashed
             var b = Progress.WornBundle;
             string id = b != null ? b.Id : "";
             fur.color = BaseFur;
-            title.text = Progress.Setting("title") ? Progress.Title : "";
+            string badge = Catalog.Badge(Progress.Level);
+            string t = Progress.Setting("title") ? Progress.Title : "";
+            title.text = (badge + (badge != "" && t != "" ? "  ·  " : "") + t).Trim();
+            title.color = Catalog.BadgeColor(Progress.Level);
             if (id == shown) return;
             shown = id;
             if (cosmetic != null) Destroy(cosmetic.gameObject);
@@ -119,6 +123,7 @@ namespace GillaUnleashed
             Quaternion yaw = Quaternion.LookRotation(flat.normalized);
             torso.position = h.position - Vector3.up * .22f - flat.normalized * .08f;
             torso.rotation = yaw;
+            torso.localScale = Vector3.Lerp(torso.localScale, Vector3.one * BodyScale, Time.deltaTime * 3f);
 
             StretchArm(armL, torso.TransformPoint(new Vector3(-.24f, -.05f, 0)), rig.LeftHand.position);
             StretchArm(armR, torso.TransformPoint(new Vector3(.24f, -.05f, 0)), rig.RightHand.position);

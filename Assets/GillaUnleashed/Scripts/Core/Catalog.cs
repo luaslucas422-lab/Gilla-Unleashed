@@ -36,12 +36,14 @@ namespace GillaUnleashed
         public string Id, Name, Items;
         public Color Col, Fur;
         public bool Exclusive; // not in the Free Bundles area (earned another way)
+        public int ShardPrice; // > 0: Shade sells it for Mod Shards
     }
 
     /// <summary>Everything the game can unlock, in one place.</summary>
     public static class Catalog
     {
-        public const int CurrentStage = 6;
+        public const int CurrentStage = 7; // 7 = the Ultimate Update
+        public const int MaxLevel = 100;
 
         static ModDef M(string id, string n, string d, int s = 2) => new ModDef(id, n, d, s);
 
@@ -90,6 +92,33 @@ namespace GillaUnleashed
                 M("freeze","Freeze Monsters","Stop every monster",3),
                 M("portal","Abyss Portal","Portal pair: here <-> lobby",3) }},
 
+            // ---- Planet menus (levels 50-90) ----
+            new MenuDef { Id = "mars", Name = "Mars Menu", How = UnlockType.Level, Level = 50, Col = new Color(1f,.35f,.2f), Mods = new[]{
+                M("marsgrav","Mars Gravity","38% gravity: bouncy, floaty moves",7),
+                M("duststorm","Dust Storm","Monsters can't see you past 3 m",7),
+                M("lavahands","Lava Hands","Touching a monster stuns it",7) }},
+            new MenuDef { Id = "jupiter", Name = "Jupiter Menu", How = UnlockType.Level, Level = 60, Col = new Color(.95f,.7f,.45f), Mods = new[]{
+                M("stormeye","Storm Eye","Lightning stuns a hunting monster every 8 s",7),
+                M("gravwell","Gravity Well","Pull loot and shards to you",7),
+                M("gasgiant","Gas Giant","Huge reach and a giant body",7) }},
+            new MenuDef { Id = "saturn", Name = "Saturn Menu", How = UnlockType.Level, Level = 70, Col = new Color(1f,.88f,.6f), Mods = new[]{
+                M("ringshield","Ring Shield","Monsters that get close are knocked away",7),
+                M("moonorbit","Moon Orbit","A moon circles you and stuns monsters",7),
+                M("ringglide","Ring Glide","Spread your arms wide to glide",7) }},
+            new MenuDef { Id = "neptune", Name = "Neptune Menu", How = UnlockType.Level, Level = 80, Col = new Color(.25f,.45f,1f), Mods = new[]{
+                M("deepfreeze","Deep Freeze Aura","Monsters near you move 70% slower",7),
+                M("tidalwave","Tidal Wave","A wave pushes monsters away when one gets close",7),
+                M("frosttrail","Frost Trail","Ice puddles freeze monsters",7) }},
+            new MenuDef { Id = "pluto", Name = "Pluto Menu", How = UnlockType.Level, Level = 90, Col = new Color(.75f,.7f,.85f), Mods = new[]{
+                M("dwarf","Dwarf Planet","Monsters only see half as far",7),
+                M("colddark","Cold Dark","Monsters can't see you past 6 m",7),
+                M("plutoleap","Pluto Leap","Slap down in mid-air to air-jump",7) }},
+            new MenuDef { Id = "ultimate", Name = "Ultimate Menu", How = UnlockType.Level, Level = 100, Col = new Color(1f,.85f,.2f), Mods = new[]{
+                M("godmode","God Mode","Monsters can't catch you. You glow gold.",7),
+                M("timestop","Time Stop","Clap your hands: everything freezes for 10 s",7),
+                M("ultimatepunch","Ultimate Punch","Fist punch deletes any monster, even 404",7),
+                M("monstermaker","Monster Maker","Design monsters in the Mod Lab",7) }},
+
             // ---- Boss Menu: beat Error 404. More kills = better mods. ----
             new MenuDef { Id = "boss", Name = "Boss Menu", How = UnlockType.Boss, Col = new Color(1f,.15f,.6f), Mods = new[]{
                 new ModDef("strongpunch","Strong Punch","Fist (grip+trigger) and swing: big knockback",6,1),
@@ -132,8 +161,28 @@ namespace GillaUnleashed
             new BundleDef { Id="swamp", Name="Swamp Bundle", Items="Lily hat, moss fur", Col=new Color(.35f,.6f,.3f), Fur=new Color(.2f,.3f,.14f) },
             new BundleDef { Id="bone", Name="Bone Bundle", Items="Skull mask, bone fur", Col=new Color(.9f,.88f,.82f), Fur=new Color(.8f,.77f,.7f) },
             new BundleDef { Id="lantern", Name="Lantern Bundle", Items="Head lantern, ember fur", Col=new Color(1f,.55f,.2f), Fur=new Color(.45f,.22f,.1f) },
+            new BundleDef { Id="hood", Name="Shade Hood", Items="Black hood (from Shade)", Col=new Color(.08f,.08f,.1f), Fur=new Color(.1f,.1f,.12f), Exclusive=true, ShardPrice=150 },
+            new BundleDef { Id="voideyes", Name="Void Eyes", Items="Glowing void mask (from Shade)", Col=new Color(.5f,.2f,1f), Fur=new Color(.15f,.1f,.25f), Exclusive=true, ShardPrice=250 },
+            new BundleDef { Id="staticcrown", Name="Static Crown", Items="Flickering crown (from Shade)", Col=new Color(.85f,.9f,1f), Fur=new Color(.4f,.42f,.48f), Exclusive=true, ShardPrice=400 },
+            new BundleDef { Id="creator", Name="Creator's Crown", Items="Shade's crown (beat Shade)", Col=new Color(.2f,1f,.4f), Fur=new Color(.03f,.03f,.03f), Exclusive=true },
             new BundleDef { Id="glitch", Name="404 Halo", Items="Glitch halo, corrupted fur (beat Error 404)", Col=new Color(1f,.15f,.6f), Fur=new Color(.12f,.05f,.15f), Exclusive=true },
         };
+
+        /// <summary>Shade's true form: a secret boss at level 100 (not on the summon panel).</summary>
+        public static readonly MonsterDef ShadeBoss = new MonsterDef { Id = "shade", Name = "Shade, the Creator", Kind = "shadeboss", Tier = 10, LevelReq = 100,
+            Speed = 3.1f, Height = 5f, Width = 3.8f, Body = new Color(.02f, .02f, .03f), Eye = new Color(.2f, 1f, .4f), Blurb = "The one who made Error 404" };
+
+        // ---- Level badges: a new one every 10 levels ----
+        static readonly (int lvl, string name, Color col)[] badges =
+        {
+            (100, "ULTIMATE", new Color(1f,.85f,.2f)), (90, "PLUTO", new Color(.75f,.7f,.85f)), (80, "NEPTUNE", new Color(.3f,.5f,1f)),
+            (70, "SATURN", new Color(1f,.88f,.6f)), (60, "JUPITER", new Color(.95f,.7f,.45f)), (50, "MARS", new Color(1f,.35f,.2f)),
+            (40, "JADE", new Color(.3f,.9f,.6f)), (30, "GOLD", new Color(1f,.8f,.25f)), (20, "SILVER", new Color(.8f,.85f,.9f)),
+            (10, "BRONZE", new Color(.8f,.5f,.25f)),
+        };
+
+        public static string Badge(int level) { foreach (var b in badges) if (level >= b.lvl) return b.name; return ""; }
+        public static Color BadgeColor(int level) { foreach (var b in badges) if (level >= b.lvl) return b.col; return new Color(1, .85f, .5f); }
 
         public static readonly string[] ToolIds = { "freezeray", "flashlight", "banana", "shrink", "tame", "ride", "swap" };
 
