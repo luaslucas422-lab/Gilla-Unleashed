@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace GillaUnleashed
+{
+    /// <summary>
+    /// The fenced Monster Area. A panel at the gate lets you pick a custom monster and summon it.
+    /// Earn XP by surviving inside while monsters hunt you, and by grabbing glowing loot.
+    /// </summary>
+    public class MonsterArea : MonoBehaviour
+    {
+        const int MaxMonsters = 6, MaxLoot = 8, LootXP = 25;
+
+        Vector3 center;
+        Vector2 size;
+        int selected;
+        TextMesh nameText, infoText;
+        readonly List<MonsterAI> live = new List<MonsterAI>();
+        readonly List<Transform> loot = new List<Transform>();
+        float lootTimer, xpBank;
+
+        public void Init(Vector3 center, Vector2 size, Vector3 panelPos)
+        {
+            this.center = center;
+            this.size = size;
+            BuildPanel(panelPos);
+            ShowSelected();
+        }
+
+        public bool Contains(Vector3 p) =>
+            Mathf.Abs(p.x - center.x) < size.x * .5f && Mathf.Abs(p.z - center.z) < size.y * .5f;
+
+        public Vector3 Clamp(Vector3 p)
+        {
+            p.x = Mathf.Clamp(p.x, center.x - size.x * .5f + .6f, center.x + size.x * .5f - .6f);
+            p.z = Mathf.Clamp(p.z, center.z - size.y * .5f + .6f, center.z + size.y * .5f - .6f);
+            p.y = center.y;
+            return p;
+        }
+
+        public Vector3 RandomPoint() =>
+            Clamp(center + new Vector3(Random.Range(-size.x, size.x) * .45f, 0, Random.Range(-size.y, size.y) * .45f));
+
+        void BuildPanel(Vector3 pos)
+        {
+            var root = new GameObject("Monster Summon Panel").transform;
+            root.SetParent(transform, false);
+            root.position = pos;
+            root.rotation = Quaternion.LookRotation(Vector3.back); // read by someone walking from the lobby
+            LP.Box(root, new Vector3(0, 0.15f, 0.06f), new Vector3(1.7f, 1.1f, 0.08f), new Color(.12f, .05f, .05f));
+            LP.Box(root, new Vector3(0, -0.6f, 0.06f), new Vector3(0.2f, 0.9f, 0.2f), new Color(.2f, .15f, .12f));
+            LP.Text(root, "CUSTOM MONSTERS", new Vector3(0, 0.58f, -0.01f), Quaternion.identity, 0.09f, new Color(1, .3f, .25f));
+            nameText = LP.Text(root, "", new Vector3(0, 0.38f, -0.01f), Quaternion.identity, 0.11f, Color.white);
+            infoText = LP.Text(root, "", new Vector3(0, 0.22f, -0.01f), Quaternion.identity, 0.055f, new Color(.85f, .8f, .75f));
+
+            Vector3 bs = new Vector3(0.36f, 0.22f, 0.12f);
+            PressButton.Make(root, new Vector3(-0.6f, -0.08f, 0), bs, new Color(.3f, .3f, .35f), "< PREV", 0.06f,
+                () => { selected = (selected - 1 + Catalog.Monsters.Length) % Catalog.Monsters.Length; ShowSelected(); });
+            PressButton.Make(root, new Vector3(0.6f, -0.08f, 0), bs, new Color(.3f, .3f, .35f), "NEXT >", 0.06f,
+                () => { selected = (selected + 1) % Catalog.Monsters.Length; ShowSelected(); });
+            PressButton.Make(root, new Vector3(-0.15f, -0.08f, -0.02f), new Vector3(0.5f, 0.26f, 0.16f), new Color(.8f, .08f, .08f), "SUMMON", 0.08f, Summon);
+            PressButton.Make(root, new Vector3(0.3f, -0.08f, 0), new Vector3(0.28f, 0.22f, 0.12f), new Color(.2f, .2f, .2f), "CLEAR", 0.05f,
+                () => { Clear(); Hud.Toast("Monsters cleared"); });
+        }
+
+        void ShowSelected()
+        {
+            var d = Catalog.Monsters[selected];
+            nameText.text = d.Name.ToUpper();
+            nameText.color = d.Eye;
+            infoText.text = $"{d.Blurb}   ·   danger {d.Tier}/8   ·   {d.Tier * 2} XP/sec";
+        }
+
+        void Summon()
+        {
+            var d = Catalog.Monsters[selected];
+            int count = d.Kind == "twins" ? 2 : 1;
+            if (live.Count + count > MaxMonsters) { Hud.Toast("Too many monsters! Press CLEAR first."); return; }
+            for (int i = 0; i < count; i++)
+            {
+                var go = new GameObject(d.Name);
+                go.transform.SetParent(transform, false);
+                // spawn at the far end of the area, away from the gate
+                go.transform.position = Clamp(center + new Vector3(Random.Range(-4f, 4f) + i * 1.5f, 0, -size.y * .4f));
+                var ai = go.AddComponent<MonsterAI>();
+                ai.Init(d, this);
+                live.Add(ai);
+            }
+            Hud.Toast($"{d.Name.ToUpper()} IS HUNTING...");
+        }
+
+        public void Clear()
+        {
+            foreach (var m in live) if (m) Destroy(m.gameObject);
+            live.Clear();
+        }
+
+        public void Caught(MonsterAI by)
+        {
+            Hud.Toast($"CAUGHT BY {by.Def.Name.ToUpper()} — back to lobby");
+            VRInput.Buzz(true, 1f, 0.4f);
+            VRInput.Buzz(false, 1f, 0.4f);
+            Clear();
+            PlayerRig.I.Teleport(PlayerRig.I.Spawn);
+        }
+
+        void Update()
+        {
+            var rig = PlayerRig.I;
+            if (rig == null) return;
+            float dt = Time.deltaTime;
+
+            // Loot spawns inside the area over time.
+            lootTimer -= dt;
+            if (lootTimer <= 0 && loot.Count < MaxLoot)
+            {
+                lootTimer = 4f;
+                var l = LP.Ball(transform, Vector3.zero, 0.22f, new Color(.3f, 1f, .9f), false, true).transform;
+                Vector3 p = RandomPoint();
+                p.y = Random.value < 0.35f ? Random.Range(1.5f, 3f) : 0.35f; // some up high to climb for
+                l.position = p;
+                l.localScale = new Vector3(0.2f, 0.3f, 0.2f);
+                loot.Add(l);
+            }
+
+            for (int i = loot.Count - 1; i >= 0; i--)
+            {
+                var l = loot[i];
+                l.Rotate(0, 120f * dt, 0);
+                if (Near(l.position, rig.LeftHand.position, .3f) || Near(l.position, rig.RightHand.position, .3f) ||
+                    Near(l.position, rig.Head.position, .5f))
+                {
+                    Destroy(l.gameObject);
+                    loot.RemoveAt(i);
+                    Progress.AddXP(LootXP);
+                    Hud.Flash($"+{LootXP} XP");
+                }
+            }
+
+            // Survival XP while monsters are hunting you inside the area.
+            live.RemoveAll(m => m == null);
+            if (live.Count > 0 && Contains(rig.Head.position))
+            {
+                int tier = 0;
+                foreach (var m in live) tier = Mathf.Max(tier, m.Def.Tier);
+                xpBank += dt * tier * 2f;
+                if (xpBank >= 1f)
+                {
+                    int give = Mathf.FloorToInt(xpBank);
+                    xpBank -= give;
+                    Progress.AddXP(give);
+                }
+            }
+        }
+
+        static bool Near(Vector3 a, Vector3 b, float r) => (a - b).sqrMagnitude < r * r;
+    }
+}

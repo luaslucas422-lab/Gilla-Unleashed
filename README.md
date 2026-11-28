@@ -1,0 +1,91 @@
+# Gilla Unleashed
+
+A modded, GILLA-style VR horror game for Meta Quest and PC VR. You play as a gorilla and move with arm locomotion.
+Every model, map and monster is original low-poly art made for this game. Nothing is taken from GILLA.
+
+The mod menus are part of the game itself. They only work inside Gilla Unleashed and are not cheats for any other game.
+
+## Stage 1 (this build)
+
+- **Arm movement:** push off surfaces with your hands to move, and let go mid-swing to launch.
+- **X button:** opens the mod menu above your left hand. Press its buttons with your right hand.
+- **Lobby:** a campfire, a level board, rocks and walls to climb, and signposts to each area.
+- **Monster Area (north):** pick a custom monster at the gate panel, then press **SUMMON**. If it catches you, you go back to the lobby.
+  - The 8 monsters are Gloomclaw, Static Twins, Long Legs Larry, Bonejaw, Ember Wisp, Mimic Crate, Hollow Mascot and Echo.
+  - In Stage 1, Echo hunts by the noise you make moving. Hunting by voice comes with multiplayer.
+- **XP:** you earn it by surviving while monsters hunt you (stronger monsters give more XP per second) and by grabbing glowing loot (+25 XP).
+- **Free Bundles (east):** every bundle is free. Touch **CLAIM FREE** to get it.
+- **Mod Menu Hall (west):** free menus unlock by level. The grind is slow on purpose.
+
+  | Menu | Level |
+  |---|---|
+  | Blue | 1 |
+  | Icarus | 5 |
+  | Static | 10 |
+  | Nova | 18 |
+  | Venom | 28 |
+  | Abyss | 40 |
+
+- **Paid Vault (south):** the Crown, Omega, Phantom and Titan menus. In Stage 1 these are free **test purchases**, so you can try the flow.
+- **Blue Menu mods that work now:**
+  - **Speed Boost:** bigger launches.
+  - **Platforms:** hold grip to make a platform under that hand.
+  - **Long Arms:** longer reach on every swing.
+- Progress saves on the device.
+
+Mods planned for later stages show **(STAGE N)** in the menu.
+
+## Setup
+
+1. Install **Unity 2022.3 LTS** with **Android Build Support** (needed for Quest).
+2. In Unity Hub, click **Add project from disk** and choose this folder. Unity downloads the packages when the project opens.
+3. Go to **Edit > Project Settings > Player > Other Settings** and set **Active Input Handling** to **Both**.
+4. Go to **Edit > Project Settings > XR Plug-in Management**:
+   - On the **PC** tab, tick **OpenXR**.
+   - On the **Android** tab, tick **OpenXR** and the **Meta Quest** feature group.
+5. Under **OpenXR**, add the **Oculus Touch Controller Profile** for both PC and Android.
+6. Open any scene (the default SampleScene is fine) and press **Play**. The whole game builds itself at runtime, and the scene's own camera and lights are switched off automatically.
+7. To build for Quest:
+   - Go to **File > Build Settings**, choose **Android**, and add the open scene.
+   - Under **Player > Other Settings**, set **Minimum API Level** to **29** or higher.
+   - Click **Build And Run** with your Quest plugged in.
+
+### Testing without a headset
+
+Press Play with no headset connected to use desktop test mode:
+
+| Key | Action |
+|---|---|
+| WASD | Walk |
+| Hold right mouse | Look around |
+| Space | Jump |
+| Left click | Press the button you're looking at |
+| X | Open the mod menu |
+| Q / E | Platforms (left / right hand) |
+
+## Code layout
+
+```
+Assets/GillaUnleashed/Scripts
+  GameRoot.cs            starts the game automatically and builds everything
+  Core/Catalog.cs        every menu, mod, monster and bundle (edit this to add content)
+  Core/Progress.cs       level, XP, owned menus, mod toggles (PlayerPrefs)
+  Core/Store.cs          paid store (TestStore now; Meta and Steam later)
+  Core/VRInput.cs        headset and controller input through Unity XR
+  Core/LP.cs             low-poly shape, text and material helpers
+  Player/GorillaMovement.cs  arm locomotion
+  Player/PlayerRig.cs    head, hands, body, desktop test mode
+  Player/Interact.cs     touch buttons and desktop clicking
+  Player/Hud.cs          messages in front of your face
+  Mods/ModMenu.cs        the X menu
+  Mods/ModRunner.cs      applies active mods (Blue Menu in Stage 1)
+  Monsters/*             monster models, AI and the Monster Area
+  World/WorldBuilder.cs  builds the map
+```
+
+## Roadmap
+
+- **Stage 2:** Icarus Menu (Fly, Low Gravity, Night Vision, Wing Trails, Rainbow Monke, TP Gun), a mirror and wearable cosmetics from the free bundles, daily quests.
+- **Stage 3:** Static, Nova, Venom and Abyss menus; better monster AI (climbing, hearing).
+- **Stage 4:** paid menus with real purchases through Meta Quest in-app purchases and Steam. This only works once the game is registered on those stores.
+- **Stage 5:** online multiplayer with room codes, voice chat (Echo hears voices), and XP for tagging and escaping other players.
